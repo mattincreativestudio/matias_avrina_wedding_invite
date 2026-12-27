@@ -46,15 +46,29 @@
     loadMcpTokens();
   }
 
+  const passwordInput = document.getElementById("admin-password");
+  const togglePasswordBtn = document.getElementById("toggle-password-btn");
+  const rememberCheckbox = document.getElementById("remember-device");
+
+  if (togglePasswordBtn && passwordInput) {
+    togglePasswordBtn.addEventListener("click", () => {
+      const isHidden = passwordInput.type === "password";
+      passwordInput.type = isHidden ? "text" : "password";
+      togglePasswordBtn.textContent = isHidden ? "Hide" : "Show";
+      togglePasswordBtn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+    });
+  }
+
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     loginError.textContent = "";
-    const password = document.getElementById("admin-password").value;
+    const password = passwordInput.value;
+    const remember = rememberCheckbox ? rememberCheckbox.checked : true;
     try {
       const res = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ password, remember }),
       });
       const data = await res.json();
       if (!res.ok) {

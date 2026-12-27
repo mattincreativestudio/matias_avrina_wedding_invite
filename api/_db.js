@@ -56,8 +56,9 @@ function getSecret() {
   return process.env.ADMIN_SECRET || process.env.ADMIN_PASSWORD || "dev-fallback-secret";
 }
 
-export function createSessionToken() {
-  const exp = Date.now() + 1000 * 60 * 60 * 24 * 7; // 7 days
+export function createSessionToken(remember = false) {
+  const ttl = remember ? 1000 * 60 * 60 * 24 * 30 : 1000 * 60 * 60 * 24;
+  const exp = Date.now() + ttl;
   const payload = Buffer.from(JSON.stringify({ role: "admin", exp })).toString("base64url");
   const sig = crypto.createHmac("sha256", getSecret()).update(payload).digest("base64url");
   return `${payload}.${sig}`;
@@ -121,11 +122,12 @@ export async function isAuthorizedAdminOrMcp(req, sql) {
   return await isMcpAuthorized(req, sql);
 }
 
-export function setSessionCookie(res, token) {
+export function setSessionCookie(res, token, remember = false) {
   const secure = process.env.VERCEL === "1" ? "; Secure" : "";
+  const maxAge = remember ? "; Max-Age=2592000" : "";
   res.setHeader(
     "Set-Cookie",
-    `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure}`
+    `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/${maxAge}${secure}`
   );
 }
 

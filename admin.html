@@ -201,7 +201,29 @@
       <form id="login-form">
         <div class="form-group">
           <label for="admin-password">Admin Password</label>
-          <input type="password" id="admin-password" placeholder="Enter ADMIN_PASSWORD" required />
+          <div style="position: relative; display: flex; align-items: center;">
+            <input
+              type="password"
+              id="admin-password"
+              placeholder="Enter ADMIN_PASSWORD"
+              required
+              style="padding-right: 48px;"
+            />
+            <button
+              type="button"
+              id="toggle-password-btn"
+              aria-label="Show password"
+              style="position: absolute; right: 10px; background: none; border: none; color: var(--gold-dark); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 6px;"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 18px; text-align: left;">
+          <input type="checkbox" id="remember-device" checked style="width: 15px; height: 15px; accent-color: var(--rose);" />
+          <label for="remember-device" style="font-size: 12px; color: var(--ink-muted); letter-spacing: 0.04em; margin: 0; text-transform: none;">
+            Remember this device (30 days)
+          </label>
         </div>
         <button class="btn-rose full-width" type="submit">SIGN IN</button>
         <p class="status-note" id="login-error"></p>

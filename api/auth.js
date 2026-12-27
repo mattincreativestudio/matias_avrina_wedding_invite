@@ -22,12 +22,12 @@ export default async function handler(req, res) {
         error: "ADMIN_PASSWORD environment variable is not set in Vercel.",
       });
     }
-    const { password } = req.body || {};
+    const { password, remember } = req.body || {};
     if (!password || password !== adminPassword) {
       return res.status(401).json({ error: "Invalid password." });
     }
-    const token = createSessionToken();
-    setSessionCookie(res, token);
+    const token = createSessionToken(Boolean(remember));
+    setSessionCookie(res, token, Boolean(remember));
     return res.status(200).json({ ok: true, authenticated: true });
   }
 
