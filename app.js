@@ -13,6 +13,18 @@
   if (guestDisplay) guestDisplay.textContent = guestName;
   if (rsvpNameInput && rawGuest) rsvpNameInput.value = guestName;
 
+  function syncDynamicVisibility() {
+    document.querySelectorAll(".timeline-item").forEach((item) => {
+      const p = item.querySelector("[data-cms]");
+      if (p) item.hidden = !p.textContent.trim();
+    });
+    document.querySelectorAll("[data-cms-href]").forEach((a) => {
+      const href = a.getAttribute("href");
+      a.hidden = !href || href === "#";
+    });
+  }
+  syncDynamicVisibility();
+
   async function hydrateFromApi() {
     if (window.location.protocol === "file:") return;
     try {
@@ -35,9 +47,10 @@
             el.href = val;
           });
         });
+        syncDynamicVisibility();
       }
     } catch {
-      // Fallback to static placeholders
+      // Fallback to static state
     }
   }
   hydrateFromApi();
@@ -462,11 +475,7 @@
   // 9. RSVP & LIVE WISHES WALL (VERCEL NEON DB + LOCAL FALLBACK)
   // =========================================================
   const STORAGE_KEY = "matias_avrina_wishes_v1";
-  const defaultWishes = [
-    { name: "Clarissa & Daniel", status: "Attending", wish: "Wishing you both a lifetime of love, laughter, and endless grace!" },
-    { name: "Keluarga Hendrawan", status: "Attending", wish: "Selamat menempuh hidup baru Matias & Avrina. Tuhan memberkati." },
-    { name: "Kevin Pratama", status: "Attending", wish: "Can't wait to celebrate 02 · 06 · 27 with you two!" },
-  ];
+  const defaultWishes = [];
 
   function loadLocalWishes() {
     try {
@@ -483,6 +492,10 @@
   function renderWishItems(items) {
     if (wishesCount) wishesCount.textContent = `${items.length} Notes`;
     if (!wishesList) return;
+    if (!items.length) {
+      wishesList.innerHTML = `<p class="wish-body" style="text-align:center; padding: 18px 0;">No wishes yet — be the first to leave a warm note.</p>`;
+      return;
+    }
     wishesList.innerHTML = items
       .map(
         (item) => `
