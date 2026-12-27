@@ -165,6 +165,7 @@
     const url = storyPhotos[key];
     if (!url) {
       wrap.hidden = true;
+      wrap.style.display = "none";
       return;
     }
     wrap.hidden = false;
