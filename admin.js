@@ -75,6 +75,7 @@
         loginError.textContent = data.error || "Login failed.";
         return;
       }
+      passwordInput.value = "";
       showDashboard();
     } catch {
       loginError.textContent = "Cannot reach /api/auth. Deploy on Vercel or run `vercel dev`.";
@@ -83,6 +84,7 @@
 
   logoutBtn.addEventListener("click", async () => {
     await fetch("/api/auth", { method: "DELETE" });
+    if (passwordInput) passwordInput.value = "";
     showLogin();
   });
 
@@ -217,9 +219,15 @@
       const file = input.files?.[0];
       if (!file) return;
       const key = input.dataset.photoKey;
-      const { dataUrl, originalKB, compressedKB } = await compressImage(file, 1100, 0.78);
-      storyPhotos[key] = dataUrl;
-      renderStoryPhotoPreview(key, `${originalKB} KB → ${compressedKB} KB`);
+      const statusEl = document.getElementById("cms-status");
+      try {
+        const { dataUrl, originalKB, compressedKB } = await compressImage(file, 1100, 0.78);
+        storyPhotos[key] = dataUrl;
+        renderStoryPhotoPreview(key, `${originalKB} KB → ${compressedKB} KB`);
+        if (statusEl) statusEl.textContent = "";
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Failed to process image: ${err.message}`;
+      }
     });
   });
 
@@ -237,13 +245,18 @@
   if (galleryUploadInput) {
     galleryUploadInput.addEventListener("change", async () => {
       const files = Array.from(galleryUploadInput.files || []);
+      const statusEl = document.getElementById("cms-status");
       for (const file of files) {
-        const { dataUrl, originalKB, compressedKB } = await compressImage(file, 1200, 0.78);
-        galleryPhotos.push({
-          url: dataUrl,
-          caption: "",
-          meta: `${originalKB} KB → ${compressedKB} KB`,
-        });
+        try {
+          const { dataUrl, originalKB, compressedKB } = await compressImage(file, 1200, 0.78);
+          galleryPhotos.push({
+            url: dataUrl,
+            caption: "",
+            meta: `${originalKB} KB → ${compressedKB} KB`,
+          });
+        } catch (err) {
+          if (statusEl) statusEl.textContent = `Skipped "${file.name}": ${err.message}`;
+        }
       }
       galleryUploadInput.value = "";
       renderAdminGallery();
@@ -251,10 +264,13 @@
   }
 
   async function loadContent() {
+    storyPhotos = {};
+    galleryPhotos = [];
     try {
       const res = await fetch("/api/content");
       const { content } = await res.json();
       if (!content) {
+        ["story1Photo", "story2Photo", "story3Photo", "story4Photo"].forEach((k) => renderStoryPhotoPreview(k));
         renderAdminGallery();
         return;
       }
@@ -266,6 +282,8 @@
         if (content[k]) {
           storyPhotos[k] = content[k];
           renderStoryPhotoPreview(k, "Saved in DB");
+        } else {
+          renderStoryPhotoPreview(k);
         }
       });
       galleryPhotos = Array.isArray(content.galleryPhotos) ? content.galleryPhotos : [];
@@ -520,11 +538,16 @@
     const phone = document.getElementById("admin-guest-phone").value.trim();
     const max_pax = Number(document.getElementById("admin-guest-pax").value) || 2;
     if (!name) return;
-    await fetch("/api/guests", {
+    const res = await fetch("/api/guests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, phone, max_pax }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error || "Failed to add guest.");
+      return;
+    }
     e.target.reset();
     loadGuests();
   });
@@ -598,8 +621,12 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label }),
     });
-    const data = await res.json();
-    if (res.ok && data.token) {
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error || "Failed to generate MCP token.");
+      return;
+    }
+    if (data.token) {
       document.getElementById("mcp-new-token-box").hidden = false;
       document.getElementById("mcp-raw-token").textContent = data.token;
       renderMcpSnippet(data.token);
