@@ -7,17 +7,21 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 
 const BASE_URL = (process.env.INVITE_BASE_URL || "").replace(/\/+$/, "");
+const MCP_TOKEN = process.env.MCP_TOKEN || "";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 
 async function api(path, options = {}) {
   if (!BASE_URL) {
     throw new Error("INVITE_BASE_URL env var is not set (e.g. https://your-app.vercel.app)");
   }
+  const authHeaders = MCP_TOKEN
+    ? { Authorization: `Bearer ${MCP_TOKEN}` }
+    : { "x-admin-password": ADMIN_PASSWORD };
   const res = await fetch(`${BASE_URL}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      "x-admin-password": ADMIN_PASSWORD,
+      ...authHeaders,
       ...(options.headers || {}),
     },
   });

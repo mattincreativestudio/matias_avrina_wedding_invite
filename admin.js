@@ -43,6 +43,7 @@
     loadContent();
     loadRsvps();
     loadGuests();
+    loadMcpTokens();
   }
 
   loginForm.addEventListener("submit", async (e) => {
@@ -80,6 +81,7 @@
       document.getElementById("tab-content").hidden = tab !== "content";
       document.getElementById("tab-rsvp").hidden = tab !== "rsvp";
       document.getElementById("tab-links").hidden = tab !== "links";
+      document.getElementById("tab-mcp").hidden = tab !== "mcp";
     });
   });
 
@@ -366,6 +368,95 @@
 
   document.getElementById("guest-search").addEventListener("input", renderGuests);
   document.getElementById("refresh-guests-btn").addEventListener("click", loadGuests);
+
+  // =========================================================
+  // TAB 4: MCP TOKEN GENERATOR & CONFIG
+  // =========================================================
+  const mcpEndpointEl = document.getElementById("mcp-endpoint-url");
+  const mcpSnippetEl = document.getElementById("mcp-config-snippet");
+
+  function renderMcpSnippet(tokenPlaceholder = "<YOUR_MCP_TOKEN>") {
+    const endpoint = `${window.location.origin}/api/mcp`;
+    if (mcpEndpointEl) mcpEndpointEl.textContent = endpoint;
+    const cfg = {
+      mcpServers: {
+        "wedding-invite": {
+          url: endpoint,
+          headers: {
+            Authorization: `Bearer ${tokenPlaceholder}`,
+          },
+        },
+      },
+    };
+    if (mcpSnippetEl) mcpSnippetEl.textContent = JSON.stringify(cfg, null, 2);
+  }
+  renderMcpSnippet();
+
+  async function loadMcpTokens() {
+    try {
+      const res = await fetch("/api/mcp-tokens");
+      const data = await res.json();
+      const tokens = Array.isArray(data.tokens) ? data.tokens : [];
+      const list = document.getElementById("mcp-tokens-list");
+      if (!tokens.length) {
+        list.innerHTML = `<p style="color: var(--ink-muted); font-size: 13px;">No MCP tokens generated yet.</p>`;
+        return;
+      }
+      list.innerHTML = tokens
+        .map(
+          (t) => `
+        <div class="rsvp-admin-row">
+          <div>
+            <strong>${escapeHtml(t.label)}</strong>
+            <p class="wish-body" style="font-size:12px;"><code>${escapeHtml(t.token_prefix)}</code></p>
+          </div>
+          <button class="mini-btn danger" data-revoke-token="${t.id}">Revoke</button>
+        </div>`
+        )
+        .join("");
+
+      list.querySelectorAll("[data-revoke-token]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Revoke this MCP token? AI clients using it will lose access.")) return;
+          await fetch(`/api/mcp-tokens?id=${btn.dataset.revokeToken}`, { method: "DELETE" });
+          loadMcpTokens();
+        });
+      });
+    } catch {
+      // ignore
+    }
+  }
+
+  document.getElementById("mcp-token-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const label = document.getElementById("mcp-token-label").value.trim() || "Muse AI";
+    const res = await fetch("/api/mcp-tokens", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label }),
+    });
+    const data = await res.json();
+    if (res.ok && data.token) {
+      document.getElementById("mcp-new-token-box").hidden = false;
+      document.getElementById("mcp-raw-token").textContent = data.token;
+      renderMcpSnippet(data.token);
+      e.target.reset();
+      loadMcpTokens();
+    }
+  });
+
+  document.getElementById("copy-raw-token").addEventListener("click", async () => {
+    const t = document.getElementById("mcp-raw-token").textContent;
+    await navigator.clipboard.writeText(t);
+    document.getElementById("copy-raw-token").textContent = "COPIED!";
+    setTimeout(() => (document.getElementById("copy-raw-token").textContent = "COPY TOKEN"), 1600);
+  });
+
+  document.getElementById("copy-mcp-config").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(mcpSnippetEl.textContent);
+    document.getElementById("copy-mcp-config").textContent = "COPIED CONFIG!";
+    setTimeout(() => (document.getElementById("copy-mcp-config").textContent = "COPY JSON CONFIG"), 1600);
+  });
 
   checkSession();
 })();

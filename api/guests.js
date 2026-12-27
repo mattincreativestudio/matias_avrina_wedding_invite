@@ -1,4 +1,4 @@
-import { ensureTables, getSql, isAdminRequest } from "./_db.js";
+import { ensureTables, getSql, isAuthorizedAdminOrMcp } from "./_db.js";
 
 function makeSlug(name) {
   const base = String(name || "")
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ guest: rows[0] || null, dbConnected: true });
       }
 
-      if (!isAdminRequest(req)) {
+      if (!(await isAuthorizedAdminOrMcp(req, sql))) {
         return res.status(401).json({ error: "Unauthorized" });
       }
       const rows = await sql`

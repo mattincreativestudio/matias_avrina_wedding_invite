@@ -40,6 +40,16 @@ export async function ensureTables(sql) {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS mcp_tokens (
+      id SERIAL PRIMARY KEY,
+      label TEXT NOT NULL,
+      token_hash TEXT UNIQUE NOT NULL,
+      token_prefix TEXT NOT NULL,
+      is_revoked BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
 }
 
 function getSecret() {
@@ -88,6 +98,27 @@ export function isAdminRequest(req) {
   }
   const cookies = parseCookies(req);
   return verifySessionToken(cookies[COOKIE_NAME]);
+}
+
+export function hashMcpToken(rawToken) {
+  return crypto.createHash("sha256").update(String(rawToken)).digest("hex");
+}
+
+export async function isMcpAuthorized(req, sql) {
+  const auth = req.headers.authorization || "";
+  const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const rawToken = bearer || req.headers["x-mcp-token"] || "";
+  if (!rawToken || !sql) return false;
+  const hash = hashMcpToken(rawToken);
+  const rows = await sql`
+    SELECT id FROM mcp_tokens WHERE token_hash = ${hash} AND is_revoked = FALSE LIMIT 1
+  `;
+  return rows.length > 0;
+}
+
+export async function isAuthorizedAdminOrMcp(req, sql) {
+  if (isAdminRequest(req)) return true;
+  return await isMcpAuthorized(req, sql);
 }
 
 export function setSessionCookie(res, token) {

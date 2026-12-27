@@ -1,4 +1,4 @@
-import { ensureTables, getSql, isAdminRequest } from "./_db.js";
+import { ensureTables, getSql, isAuthorizedAdminOrMcp } from "./_db.js";
 
 export default async function handler(req, res) {
   const sql = getSql();
@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     }
     try {
       await ensureTables(sql);
-      const showAll = req.query?.all === "1" && isAdminRequest(req);
+      const showAll = req.query?.all === "1" && (await isAuthorizedAdminOrMcp(req, sql));
       const rows = showAll
         ? await sql`SELECT id, name, status, guests, wish, is_hidden, created_at FROM rsvp_wishes ORDER BY created_at DESC`
         : await sql`SELECT id, name, status, guests, wish, created_at FROM rsvp_wishes WHERE is_hidden = FALSE ORDER BY created_at DESC`;
@@ -47,7 +47,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "PATCH") {
-    if (!isAdminRequest(req)) {
+    if (!(await isAuthorizedAdminOrMcp(req, sql))) {
       return res.status(401).json({ error: "Unauthorized" });
     }
     if (!sql) {
@@ -63,7 +63,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "DELETE") {
-    if (!isAdminRequest(req)) {
+    if (!(await isAuthorizedAdminOrMcp(req, sql))) {
       return res.status(401).json({ error: "Unauthorized" });
     }
     if (!sql) {
