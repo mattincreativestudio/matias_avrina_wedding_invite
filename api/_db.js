@@ -1,0 +1,107 @@
+import { neon } from "@neondatabase/serverless";
+import crypto from "node:crypto";
+
+const COOKIE_NAME = "ma_admin_session";
+
+export function getSql() {
+  if (!process.env.DATABASE_URL) {
+    return null;
+  }
+  return neon(process.env.DATABASE_URL);
+}
+
+export async function ensureTables(sql) {
+  await sql`
+    CREATE TABLE IF NOT EXISTS invitation_content (
+      id TEXT PRIMARY KEY,
+      data JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS rsvp_wishes (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      status TEXT NOT NULL,
+      guests INTEGER NOT NULL DEFAULT 1,
+      wish TEXT NOT NULL,
+      is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS invited_guests (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      slug TEXT UNIQUE NOT NULL,
+      phone TEXT NOT NULL DEFAULT '',
+      max_pax INTEGER NOT NULL DEFAULT 2,
+      is_sent BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+}
+
+function getSecret() {
+  return process.env.ADMIN_SECRET || process.env.ADMIN_PASSWORD || "dev-fallback-secret";
+}
+
+export function createSessionToken() {
+  const exp = Date.now() + 1000 * 60 * 60 * 24 * 7; // 7 days
+  const payload = Buffer.from(JSON.stringify({ role: "admin", exp })).toString("base64url");
+  const sig = crypto.createHmac("sha256", getSecret()).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifySessionToken(token) {
+  if (!token || !token.includes(".")) return false;
+  const [payload, sig] = token.split(".");
+  const expected = crypto.createHmac("sha256", getSecret()).update(payload).digest("base64url");
+  if (sig.length !== expected.length) return false;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return parsed.role === "admin" && parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+export function parseCookies(req) {
+  const header = req.headers.cookie || "";
+  const out = {};
+  header.split(";").forEach((part) => {
+    const idx = part.indexOf("=");
+    if (idx > -1) {
+      const k = part.slice(0, idx).trim();
+      const v = decodeURIComponent(part.slice(idx + 1).trim());
+      out[k] = v;
+    }
+  });
+  return out;
+}
+
+export function isAdminRequest(req) {
+  const headerPass = req.headers["x-admin-password"];
+  if (headerPass && process.env.ADMIN_PASSWORD && headerPass === process.env.ADMIN_PASSWORD) {
+    return true;
+  }
+  const cookies = parseCookies(req);
+  return verifySessionToken(cookies[COOKIE_NAME]);
+}
+
+export function setSessionCookie(res, token) {
+  const secure = process.env.VERCEL === "1" ? "; Secure" : "";
+  res.setHeader(
+    "Set-Cookie",
+    `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure}`
+  );
+}
+
+export function clearSessionCookie(res) {
+  const secure = process.env.VERCEL === "1" ? "; Secure" : "";
+  res.setHeader(
+    "Set-Cookie",
+    `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`
+  );
+}

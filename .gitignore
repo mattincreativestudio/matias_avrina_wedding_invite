@@ -1,5 +1,9 @@
 web-cover-desktop.png
 web-cover-mobile.png
 web-mobile-hero.png
+node_modules/
+.env
+.env.local
+.vercel
 .DS_Store
 Thumbs.db

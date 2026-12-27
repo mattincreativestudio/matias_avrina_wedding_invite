@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Session — Matias &amp; Avrina (02 · 06 · 27)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      cursor: auto !important;
+      padding: 28px 18px 80px;
+    }
+    a, button, input, select, textarea {
+      cursor: pointer !important;
+    }
+    input, select, textarea {
+      cursor: text !important;
+    }
+    .admin-shell {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+    .admin-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+      padding: 18px 24px;
+    }
+    .admin-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .admin-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      background: rgba(184, 92, 123, 0.12);
+      color: var(--rose-dark);
+    }
+    .admin-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .login-card {
+      max-width: 440px;
+      margin: 60px auto;
+      padding: 36px 28px;
+      text-align: center;
+    }
+    .login-card .form-group {
+      text-align: left;
+    }
+    .tabs-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(185, 154, 73, 0.35);
+      background: rgba(250, 247, 240, 0.75);
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .tab-btn.is-active {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: var(--cream-light);
+    }
+    .panel-card {
+      padding: 28px;
+    }
+    .cms-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .cms-section-title {
+      grid-column: 1 / -1;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      color: var(--rose);
+      margin-top: 14px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(185, 154, 73, 0.22);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat-box {
+      padding: 18px;
+      text-align: center;
+    }
+    .stat-num {
+      display: block;
+      font-size: 28px;
+      font-weight: 300;
+      color: var(--rose);
+    }
+    .stat-lbl {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: var(--gold-dark);
+    }
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .toolbar-row input {
+      max-width: 320px;
+      padding: 10px 14px;
+      border: 1px solid rgba(185, 154, 73, 0.35);
+      border-radius: 3px;
+      background: rgba(250, 247, 240, 0.9);
+      font-family: inherit;
+    }
+    .rsvp-admin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .rsvp-admin-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 4px;
+      background: rgba(250, 247, 240, 0.8);
+      border: 1px solid rgba(185, 154, 73, 0.22);
+    }
+    .rsvp-admin-row.is-hidden {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+    .mini-btn {
+      padding: 6px 12px;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border-radius: 2px;
+      border: 1px solid rgba(140, 113, 46, 0.4);
+      background: transparent;
+      color: var(--gold-dark);
+    }
+    .mini-btn.danger {
+      border-color: rgba(184, 92, 123, 0.5);
+      color: var(--rose-dark);
+    }
+    .status-note {
+      font-size: 12.5px;
+      color: var(--rose-dark);
+      margin-top: 10px;
+    }
+    @media (max-width: 720px) {
+      .cms-grid,
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <!-- LOGIN VIEW -->
+    <section class="login-card glass-paper" id="login-view">
+      <p class="eyebrow">M · A STUDIO</p>
+      <h1 class="section-title foil-text" style="font-size: 24px; margin-bottom: 8px;">ADMIN SESSION</h1>
+      <div class="rose-dash center"></div>
+      <p class="status-note" id="env-status-note" style="margin-bottom: 18px;"></p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="admin-password">Admin Password</label>
+          <input type="password" id="admin-password" placeholder="Enter ADMIN_PASSWORD" required />
+        </div>
+        <button class="btn-rose full-width" type="submit">SIGN IN</button>
+        <p class="status-note" id="login-error"></p>
+      </form>
+      <p style="margin-top: 18px;">
+        <a href="index.html" class="btn-link-tool">Back to Invitation</a>
+      </p>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="dashboard-view" hidden>
+      <header class="admin-topbar glass-paper">
+        <div class="admin-brand">
+          <strong style="letter-spacing: 0.2em; color: var(--rose);">M·A ADMIN</strong>
+          <span class="admin-badge" id="db-status-badge">Checking DB...</span>
+        </div>
+        <div class="admin-actions">
+          <a href="index.html" target="_blank" class="btn-outline" style="padding: 9px 16px;">VIEW LIVE SITE</a>
+          <button class="btn-rose" id="logout-btn" type="button" style="padding: 9px 16px;">LOGOUT</button>
+        </div>
+      </header>
+
+      <nav class="tabs-bar">
+        <button class="tab-btn is-active" data-tab="content" type="button">1. Content Manager</button>
+        <button class="tab-btn" data-tab="rsvp" type="button">2. RSVP &amp; Wishes</button>
+        <button class="tab-btn" data-tab="links" type="button">3. Invited Guests &amp; Share</button>
+      </nav>
+
+      <!-- TAB 1: CONTENT MANAGER -->
+      <div class="panel-card glass-paper" id="tab-content">
+        <form id="cms-form" class="cms-grid">
+          <div class="cms-section-title">HERO &amp; DATE</div>
+          <div class="form-group">
+            <label for="cms-date">Display Date</label>
+            <input type="text" id="cms-date" placeholder="February 6, 2027" />
+          </div>
+          <div class="form-group">
+            <label for="cms-hero-venue">Hero Venue Short</label>
+            <input type="text" id="cms-hero-venue" placeholder="[Venue Name, City]" />
+          </div>
+
+          <div class="cms-section-title">01 · HOLY MATRIMONY</div>
+          <div class="form-group">
+            <label for="cms-mat-time">Time</label>
+            <input type="text" id="cms-mat-time" placeholder="15:00 WIB" />
+          </div>
+          <div class="form-group">
+            <label for="cms-mat-venue">Venue Name</label>
+            <input type="text" id="cms-mat-venue" placeholder="Chapel / Church Name" />
+          </div>
+          <div class="form-group">
+            <label for="cms-mat-addr">Full Address</label>
+            <input type="text" id="cms-mat-addr" placeholder="Street, District, City" />
+          </div>
+          <div class="form-group">
+            <label for="cms-mat-maps">Google Maps URL</label>
+            <input type="url" id="cms-mat-maps" placeholder="https://maps.google.com/?q=..." />
+          </div>
+
+          <div class="cms-section-title">02 · WEDDING RECEPTION</div>
+          <div class="form-group">
+            <label for="cms-rec-time">Time</label>
+            <input type="text" id="cms-rec-time" placeholder="18:30 WIB" />
+          </div>
+          <div class="form-group">
+            <label for="cms-rec-venue">Venue Name</label>
+            <input type="text" id="cms-rec-venue" placeholder="Ballroom / Hotel Name" />
+          </div>
+          <div class="form-group">
+            <label for="cms-rec-addr">Full Address</label>
+            <input type="text" id="cms-rec-addr" placeholder="Street, District, City" />
+          </div>
+          <div class="form-group">
+            <label for="cms-rec-maps">Google Maps URL</label>
+            <input type="url" id="cms-rec-maps" placeholder="https://maps.google.com/?q=..." />
+          </div>
+
+          <div class="cms-section-title">DRESS CODE &amp; LOVE STORY</div>
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label for="cms-dresscode">Dress Code Note</label>
+            <input type="text" id="cms-dresscode" placeholder="Formal / Semi-Formal Attire in warm, timeless tones." />
+          </div>
+          <div class="form-group">
+            <label for="cms-story-1">Chapter I — First Met</label>
+            <textarea id="cms-story-1" rows="2"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="cms-story-2">Chapter II — Growing Together</label>
+            <textarea id="cms-story-2" rows="2"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="cms-story-3">Chapter III — The Proposal</label>
+            <textarea id="cms-story-3" rows="2"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="cms-story-4">02 · 06 · 27 — Forever Begins</label>
+            <textarea id="cms-story-4" rows="2"></textarea>
+          </div>
+
+          <div style="grid-column: 1 / -1; margin-top: 8px;">
+            <button class="btn-rose" type="submit">SAVE &amp; PUBLISH CHANGES</button>
+            <p class="status-note" id="cms-status"></p>
+          </div>
+        </form>
+      </div>
+
+      <!-- TAB 2: RSVP & WISHES -->
+      <div class="panel-card glass-paper" id="tab-rsvp" hidden>
+        <div class="stats-grid">
+          <div class="stat-box glass-paper">
+            <span class="stat-num" id="stat-total">0</span>
+            <span class="stat-lbl">RESPONSES</span>
+          </div>
+          <div class="stat-box glass-paper">
+            <span class="stat-num" id="stat-attending">0</span>
+            <span class="stat-lbl">ATTENDING</span>
+          </div>
+          <div class="stat-box glass-paper">
+            <span class="stat-num" id="stat-unable">0</span>
+            <span class="stat-lbl">UNABLE</span>
+          </div>
+          <div class="stat-box glass-paper">
+            <span class="stat-num" id="stat-pax">0</span>
+            <span class="stat-lbl">TOTAL PAX</span>
+          </div>
+        </div>
+
+        <div class="toolbar-row">
+          <input type="search" id="rsvp-search" placeholder="Search guest name or wish..." />
+          <div style="display: flex; gap: 10px;">
+            <button class="btn-outline" id="refresh-rsvp-btn" type="button" style="padding: 9px 16px;">REFRESH</button>
+            <button class="btn-rose" id="export-csv-btn" type="button" style="padding: 9px 16px;">EXPORT CSV</button>
+          </div>
+        </div>
+
+        <div class="rsvp-admin-list" id="rsvp-admin-list"></div>
+      </div>
+
+      <!-- TAB 3: INVITED GUESTS BOARD & SHARE -->
+      <div class="panel-card glass-paper" id="tab-links" hidden>
+        <form id="add-guest-form" class="cms-grid" style="margin-bottom: 22px;">
+          <div class="cms-section-title" style="margin-top: 0;">ADD INVITED GUEST</div>
+          <div class="form-group">
+            <label for="admin-guest-name">Guest Name</label>
+            <input type="text" id="admin-guest-name" placeholder="e.g. Bapak &amp; Ibu Wijaya" required />
+          </div>
+          <div class="form-group">
+            <label for="admin-guest-phone">WhatsApp Number (Optional)</label>
+            <input type="text" id="admin-guest-phone" placeholder="e.g. 628123456789" />
+          </div>
+          <div class="form-group">
+            <label for="admin-guest-pax">Max Pax</label>
+            <select id="admin-guest-pax">
+              <option value="1">1 Guest</option>
+              <option value="2" selected>2 Guests</option>
+              <option value="4">4 Guests</option>
+            </select>
+          </div>
+          <div class="form-group" style="display:flex; align-items:flex-end;">
+            <button class="btn-rose full-width" type="submit">ADD TO BOARD</button>
+          </div>
+        </form>
+
+        <div class="toolbar-row">
+          <input type="search" id="guest-search" placeholder="Search invited guest..." />
+          <button class="btn-outline" id="refresh-guests-btn" type="button" style="padding: 9px 16px;">REFRESH</button>
+        </div>
+
+        <div class="rsvp-admin-list" id="guests-board-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

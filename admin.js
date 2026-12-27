@@ -1,0 +1,371 @@
+(() => {
+  "use strict";
+
+  const loginView = document.getElementById("login-view");
+  const dashboardView = document.getElementById("dashboard-view");
+  const loginForm = document.getElementById("login-form");
+  const loginError = document.getElementById("login-error");
+  const envStatusNote = document.getElementById("env-status-note");
+  const dbStatusBadge = document.getElementById("db-status-badge");
+  const logoutBtn = document.getElementById("logout-btn");
+
+  let allRsvps = [];
+
+  async function checkSession() {
+    try {
+      const res = await fetch("/api/auth");
+      const data = await res.json();
+      if (dbStatusBadge) {
+        dbStatusBadge.textContent = data.dbConnected ? "Neon Postgres Connected" : "No DB (Set DATABASE_URL)";
+      }
+      if (!data.passwordConfigured && envStatusNote) {
+        envStatusNote.textContent = "Set ADMIN_PASSWORD & DATABASE_URL in Vercel Environment Variables.";
+      }
+      if (data.authenticated) {
+        showDashboard();
+      } else {
+        showLogin();
+      }
+    } catch {
+      if (envStatusNote) envStatusNote.textContent = "API offline — deploy to Vercel or run `vercel dev` to enable Admin Session.";
+      showLogin();
+    }
+  }
+
+  function showLogin() {
+    loginView.hidden = false;
+    dashboardView.hidden = true;
+  }
+
+  function showDashboard() {
+    loginView.hidden = true;
+    dashboardView.hidden = false;
+    loadContent();
+    loadRsvps();
+    loadGuests();
+  }
+
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    loginError.textContent = "";
+    const password = document.getElementById("admin-password").value;
+    try {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        loginError.textContent = data.error || "Login failed.";
+        return;
+      }
+      showDashboard();
+    } catch {
+      loginError.textContent = "Cannot reach /api/auth. Deploy on Vercel or run `vercel dev`.";
+    }
+  });
+
+  logoutBtn.addEventListener("click", async () => {
+    await fetch("/api/auth", { method: "DELETE" });
+    showLogin();
+  });
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      const tab = btn.dataset.tab;
+      document.getElementById("tab-content").hidden = tab !== "content";
+      document.getElementById("tab-rsvp").hidden = tab !== "rsvp";
+      document.getElementById("tab-links").hidden = tab !== "links";
+    });
+  });
+
+  // Content Manager
+  const cmsFields = {
+    date: "cms-date",
+    heroVenue: "cms-hero-venue",
+    matTime: "cms-mat-time",
+    matVenue: "cms-mat-venue",
+    matAddr: "cms-mat-addr",
+    matMaps: "cms-mat-maps",
+    recTime: "cms-rec-time",
+    recVenue: "cms-rec-venue",
+    recAddr: "cms-rec-addr",
+    recMaps: "cms-rec-maps",
+    dressCode: "cms-dresscode",
+    story1: "cms-story-1",
+    story2: "cms-story-2",
+    story3: "cms-story-3",
+    story4: "cms-story-4",
+  };
+
+  async function loadContent() {
+    try {
+      const res = await fetch("/api/content");
+      const { content } = await res.json();
+      if (!content) return;
+      Object.entries(cmsFields).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el && content[key] !== undefined) el.value = content[key];
+      });
+    } catch {
+      // ignore
+    }
+  }
+
+  document.getElementById("cms-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const statusEl = document.getElementById("cms-status");
+    statusEl.textContent = "Saving...";
+    const content = {};
+    Object.entries(cmsFields).forEach(([key, id]) => {
+      const val = document.getElementById(id).value.trim();
+      if (val) content[key] = val;
+    });
+    try {
+      const res = await fetch("/api/content", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      const data = await res.json();
+      statusEl.textContent = res.ok ? "Saved & published to live site!" : (data.error || "Failed to save.");
+    } catch {
+      statusEl.textContent = "Network error while saving.";
+    }
+  });
+
+  // RSVP & Wishes Manager
+  async function loadRsvps() {
+    try {
+      const res = await fetch("/api/rsvp?all=1");
+      const data = await res.json();
+      allRsvps = Array.isArray(data.items) ? data.items : [];
+      renderRsvps();
+    } catch {
+      allRsvps = [];
+      renderRsvps();
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  function renderRsvps() {
+    const query = (document.getElementById("rsvp-search").value || "").toLowerCase();
+    const filtered = allRsvps.filter(
+      (r) => r.name.toLowerCase().includes(query) || r.wish.toLowerCase().includes(query)
+    );
+
+    const attending = allRsvps.filter((r) => r.status === "Attending");
+    const unable = allRsvps.filter((r) => r.status !== "Attending");
+    const pax = attending.reduce((acc, r) => acc + (Number(r.guests) || 1), 0);
+
+    document.getElementById("stat-total").textContent = allRsvps.length;
+    document.getElementById("stat-attending").textContent = attending.length;
+    document.getElementById("stat-unable").textContent = unable.length;
+    document.getElementById("stat-pax").textContent = pax;
+
+    const list = document.getElementById("rsvp-admin-list");
+    if (!filtered.length) {
+      list.innerHTML = `<p style="color: var(--ink-muted); font-size: 13px;">No RSVP responses yet.</p>`;
+      return;
+    }
+
+    list.innerHTML = filtered
+      .map(
+        (r) => `
+      <div class="rsvp-admin-row ${r.is_hidden ? "is-hidden" : ""}">
+        <div style="flex: 1; min-width: 220px;">
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:4px;">
+            <strong>${escapeHtml(r.name)}</strong>
+            <span class="wish-badge">${escapeHtml(r.status)} · ${r.guests} pax</span>
+            ${r.is_hidden ? '<span class="wish-badge" style="color:#888;">(Hidden)</span>' : ""}
+          </div>
+          <p class="wish-body">${escapeHtml(r.wish)}</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="mini-btn" data-toggle-id="${r.id}" data-hidden="${r.is_hidden}">${r.is_hidden ? "Unhide" : "Hide"}</button>
+          <button class="mini-btn danger" data-delete-id="${r.id}">Delete</button>
+        </div>
+      </div>`
+      )
+      .join("");
+
+    list.querySelectorAll("[data-toggle-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.toggleId;
+        const currentlyHidden = btn.dataset.hidden === "true";
+        await fetch("/api/rsvp", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, is_hidden: !currentlyHidden }),
+        });
+        loadRsvps();
+      });
+    });
+
+    list.querySelectorAll("[data-delete-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Delete this RSVP entry permanently?")) return;
+        await fetch(`/api/rsvp?id=${btn.dataset.deleteId}`, { method: "DELETE" });
+        loadRsvps();
+      });
+    });
+  }
+
+  document.getElementById("rsvp-search").addEventListener("input", renderRsvps);
+  document.getElementById("refresh-rsvp-btn").addEventListener("click", loadRsvps);
+
+  document.getElementById("export-csv-btn").addEventListener("click", () => {
+    const header = ["Name", "Status", "Guests", "Wish", "Hidden", "Created At"];
+    const rows = allRsvps.map((r) => [
+      `"${String(r.name).replace(/"/g, '""')}"`,
+      `"${r.status}"`,
+      r.guests,
+      `"${String(r.wish).replace(/"/g, '""')}"`,
+      r.is_hidden,
+      `"${r.created_at || ""}"`,
+    ]);
+    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Matias-Avrina-RSVP.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // =========================================================
+  // TAB 3: INVITED GUESTS BOARD & 1-CLICK SHARE
+  // =========================================================
+  let invitedGuests = [];
+
+  async function loadGuests() {
+    try {
+      const res = await fetch("/api/guests");
+      const data = await res.json();
+      invitedGuests = Array.isArray(data.guests) ? data.guests : [];
+      renderGuests();
+    } catch {
+      invitedGuests = [];
+      renderGuests();
+    }
+  }
+
+  function buildGuestUrl(guest) {
+    return `${window.location.origin}/?guest=${encodeURIComponent(guest.slug)}`;
+  }
+
+  function buildWaLink(guest) {
+    const url = buildGuestUrl(guest);
+    const msg = `Dear ${guest.name},\n\nYou are cordially invited to the wedding celebration of Matias Austin & Erisa Avrina Christa (02 · 06 · 27).\n\nOpen your personal invitation:\n${url}`;
+    const cleanPhone = String(guest.phone || "").replace(/[^\d]/g, "");
+    return cleanPhone
+      ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  }
+
+  function renderGuests() {
+    const q = (document.getElementById("guest-search").value || "").toLowerCase();
+    const filtered = invitedGuests.filter((g) => g.name.toLowerCase().includes(q));
+    const list = document.getElementById("guests-board-list");
+    if (!filtered.length) {
+      list.innerHTML = `<p style="color: var(--ink-muted); font-size: 13px;">No invited guests on the board yet.</p>`;
+      return;
+    }
+
+    list.innerHTML = filtered
+      .map(
+        (g) => `
+      <div class="rsvp-admin-row">
+        <div style="flex:1; min-width:220px;">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
+            <strong>${escapeHtml(g.name)}</strong>
+            <span class="wish-badge">${g.max_pax} pax</span>
+            <span class="wish-badge" style="color:${g.is_sent ? "var(--gold-dark)" : "var(--rose)"};">
+              ${g.is_sent ? "Sent" : "Pending"}
+            </span>
+          </div>
+          <p class="wish-body" style="font-size:11.5px; word-break:break-all;">${escapeHtml(buildGuestUrl(g))}</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="mini-btn" data-copy-slug="${escapeHtml(g.slug)}">Copy Link</button>
+          <a class="mini-btn" style="text-decoration:none; background:var(--rose); color:var(--cream-light); border-color:var(--rose);"
+             href="${buildWaLink(g)}" target="_blank" rel="noopener noreferrer" data-share-id="${g.id}">
+            Share WA
+          </a>
+          <button class="mini-btn" data-sent-id="${g.id}" data-sent="${g.is_sent}">${g.is_sent ? "Mark Pending" : "Mark Sent"}</button>
+          <button class="mini-btn danger" data-del-guest="${g.id}">Delete</button>
+        </div>
+      </div>`
+      )
+      .join("");
+
+    list.querySelectorAll("[data-copy-slug]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const g = invitedGuests.find((x) => x.slug === btn.dataset.copySlug);
+        if (!g) return;
+        await navigator.clipboard.writeText(buildGuestUrl(g));
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy Link"), 1600);
+      });
+    });
+
+    list.querySelectorAll("[data-share-id]").forEach((link) => {
+      link.addEventListener("click", async () => {
+        await fetch("/api/guests", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: Number(link.dataset.shareId), is_sent: true }),
+        });
+        loadGuests();
+      });
+    });
+
+    list.querySelectorAll("[data-sent-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const currentlySent = btn.dataset.sent === "true";
+        await fetch("/api/guests", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: Number(btn.dataset.sentId), is_sent: !currentlySent }),
+        });
+        loadGuests();
+      });
+    });
+
+    list.querySelectorAll("[data-del-guest]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Remove this guest from the board?")) return;
+        await fetch(`/api/guests?id=${btn.dataset.delGuest}`, { method: "DELETE" });
+        loadGuests();
+      });
+    });
+  }
+
+  document.getElementById("add-guest-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = document.getElementById("admin-guest-name").value.trim();
+    const phone = document.getElementById("admin-guest-phone").value.trim();
+    const max_pax = Number(document.getElementById("admin-guest-pax").value) || 2;
+    if (!name) return;
+    await fetch("/api/guests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, phone, max_pax }),
+    });
+    e.target.reset();
+    loadGuests();
+  });
+
+  document.getElementById("guest-search").addEventListener("input", renderGuests);
+  document.getElementById("refresh-guests-btn").addEventListener("click", loadGuests);
+
+  checkSession();
+})();

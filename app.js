@@ -2,15 +2,45 @@
   "use strict";
 
   // =========================================================
-  // 1. PERSONALIZED GUEST NAME (?to=Name)
+  // 1. PERSONALIZED GUEST NAME (?guest=slug or ?to=Name) & LIVE CMS
   // =========================================================
   const params = new URLSearchParams(window.location.search);
   const rawGuest = params.get("to");
+  const guestSlug = params.get("guest");
   const guestName = rawGuest && rawGuest.trim() ? rawGuest.trim() : "Honored Guest";
   const guestDisplay = document.getElementById("guest-name-display");
   const rsvpNameInput = document.getElementById("rsvp-name");
   if (guestDisplay) guestDisplay.textContent = guestName;
   if (rsvpNameInput && rawGuest) rsvpNameInput.value = guestName;
+
+  async function hydrateFromApi() {
+    if (window.location.protocol === "file:") return;
+    try {
+      if (guestSlug) {
+        const gRes = await fetch(`/api/guests?slug=${encodeURIComponent(guestSlug)}`);
+        const gData = await gRes.json();
+        if (gData.guest) {
+          if (guestDisplay) guestDisplay.textContent = gData.guest.name;
+          if (rsvpNameInput) rsvpNameInput.value = gData.guest.name;
+        }
+      }
+      const cRes = await fetch("/api/content");
+      const cData = await cRes.json();
+      if (cData.content) {
+        Object.entries(cData.content).forEach(([key, val]) => {
+          document.querySelectorAll(`[data-cms="${key}"]`).forEach((el) => {
+            el.textContent = val;
+          });
+          document.querySelectorAll(`[data-cms-href="${key}"]`).forEach((el) => {
+            el.href = val;
+          });
+        });
+      }
+    } catch {
+      // Fallback to static placeholders
+    }
+  }
+  hydrateFromApi();
 
   // =========================================================
   // 2. 3D DEPTH GOLD DUST PARTICLE CANVAS + BURST
@@ -429,7 +459,7 @@
   }
 
   // =========================================================
-  // 9. RSVP & LIVE WISHES WALL (LOCALSTORAGE)
+  // 9. RSVP & LIVE WISHES WALL (VERCEL NEON DB + LOCAL FALLBACK)
   // =========================================================
   const STORAGE_KEY = "matias_avrina_wishes_v1";
   const defaultWishes = [
@@ -438,7 +468,7 @@
     { name: "Kevin Pratama", status: "Attending", wish: "Can't wait to celebrate 02 · 06 · 27 with you two!" },
   ];
 
-  function loadWishes() {
+  function loadLocalWishes() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
       return Array.isArray(saved) && saved.length ? saved : defaultWishes;
@@ -450,8 +480,7 @@
   const wishesList = document.getElementById("wishes-list");
   const wishesCount = document.getElementById("wishes-count");
 
-  function renderWishes() {
-    const items = loadWishes();
+  function renderWishItems(items) {
     if (wishesCount) wishesCount.textContent = `${items.length} Notes`;
     if (!wishesList) return;
     wishesList.innerHTML = items
@@ -468,25 +497,59 @@
       .join("");
   }
 
+  async function loadWishes() {
+    if (window.location.protocol !== "file:") {
+      try {
+        const res = await fetch("/api/rsvp");
+        const data = await res.json();
+        if (data.dbConnected && Array.isArray(data.items)) {
+          renderWishItems(data.items.length ? data.items : defaultWishes);
+          return;
+        }
+      } catch {
+        // Fallback to local
+      }
+    }
+    renderWishItems(loadLocalWishes());
+  }
+
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   }
-  renderWishes();
+  loadWishes();
 
   const rsvpForm = document.getElementById("rsvp-form");
   const rsvpFeedback = document.getElementById("rsvp-feedback");
   if (rsvpForm) {
-    rsvpForm.addEventListener("submit", (e) => {
+    rsvpForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("rsvp-name").value.trim();
       const status = document.getElementById("rsvp-status").value;
+      const guests = Number(document.getElementById("rsvp-guests").value) || 1;
       const wish = document.getElementById("rsvp-wish").value.trim();
       if (!name || !wish) return;
 
-      const items = loadWishes();
-      items.unshift({ name, status, wish });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      renderWishes();
+      let savedToDb = false;
+      if (window.location.protocol !== "file:") {
+        try {
+          const res = await fetch("/api/rsvp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, status, guests, wish }),
+          });
+          if (res.ok) savedToDb = true;
+        } catch {
+          // Fallback below
+        }
+      }
+
+      if (!savedToDb) {
+        const items = loadLocalWishes();
+        items.unshift({ name, status, guests, wish });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      }
+
+      await loadWishes();
       triggerCelebrationBurst();
       if (rsvpFeedback) rsvpFeedback.textContent = `Thank you, ${name}! Your RSVP has been recorded.`;
       rsvpForm.reset();
