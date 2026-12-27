@@ -310,18 +310,57 @@
           <div class="form-group">
             <label for="cms-story-1">Chapter I — First Met</label>
             <textarea id="cms-story-1" rows="2"></textarea>
+            <div class="photo-upload-row" style="margin-top:8px;">
+              <input type="file" accept="image/*" class="story-photo-input" data-photo-key="story1Photo" />
+              <div class="photo-preview-wrap" id="preview-story1Photo" hidden>
+                <img alt="Chapter 1 preview" style="width:72px; height:54px; object-fit:cover; border-radius:3px;" />
+                <span class="photo-meta" style="font-size:11px; color:var(--ink-muted);"></span>
+                <button type="button" class="mini-btn danger remove-photo-btn" data-photo-key="story1Photo">Remove</button>
+              </div>
+            </div>
           </div>
           <div class="form-group">
             <label for="cms-story-2">Chapter II — Growing Together</label>
             <textarea id="cms-story-2" rows="2"></textarea>
+            <div class="photo-upload-row" style="margin-top:8px;">
+              <input type="file" accept="image/*" class="story-photo-input" data-photo-key="story2Photo" />
+              <div class="photo-preview-wrap" id="preview-story2Photo" hidden>
+                <img alt="Chapter 2 preview" style="width:72px; height:54px; object-fit:cover; border-radius:3px;" />
+                <span class="photo-meta" style="font-size:11px; color:var(--ink-muted);"></span>
+                <button type="button" class="mini-btn danger remove-photo-btn" data-photo-key="story2Photo">Remove</button>
+              </div>
+            </div>
           </div>
           <div class="form-group">
             <label for="cms-story-3">Chapter III — The Proposal</label>
             <textarea id="cms-story-3" rows="2"></textarea>
+            <div class="photo-upload-row" style="margin-top:8px;">
+              <input type="file" accept="image/*" class="story-photo-input" data-photo-key="story3Photo" />
+              <div class="photo-preview-wrap" id="preview-story3Photo" hidden>
+                <img alt="Chapter 3 preview" style="width:72px; height:54px; object-fit:cover; border-radius:3px;" />
+                <span class="photo-meta" style="font-size:11px; color:var(--ink-muted);"></span>
+                <button type="button" class="mini-btn danger remove-photo-btn" data-photo-key="story3Photo">Remove</button>
+              </div>
+            </div>
           </div>
           <div class="form-group">
             <label for="cms-story-4">02 · 06 · 27 — Forever Begins</label>
             <textarea id="cms-story-4" rows="2"></textarea>
+            <div class="photo-upload-row" style="margin-top:8px;">
+              <input type="file" accept="image/*" class="story-photo-input" data-photo-key="story4Photo" />
+              <div class="photo-preview-wrap" id="preview-story4Photo" hidden>
+                <img alt="Chapter 4 preview" style="width:72px; height:54px; object-fit:cover; border-radius:3px;" />
+                <span class="photo-meta" style="font-size:11px; color:var(--ink-muted);"></span>
+                <button type="button" class="mini-btn danger remove-photo-btn" data-photo-key="story4Photo">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cms-section-title">EDITORIAL GALLERY PHOTOS (AUTO-COMPRESS)</div>
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label for="gallery-upload-input">Upload Gallery Photos (Multiple allowed — auto-compressed to WebP/JPEG)</label>
+            <input type="file" id="gallery-upload-input" accept="image/*" multiple />
+            <div id="admin-gallery-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:12px; margin-top:12px;"></div>
           </div>
 
           <div style="grid-column: 1 / -1; margin-top: 8px;">

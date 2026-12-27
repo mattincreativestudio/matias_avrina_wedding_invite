@@ -118,17 +118,159 @@
     story4: "cms-story-4",
   };
 
+  let storyPhotos = {};
+  let galleryPhotos = [];
+
+  function compressImage(file, maxDim = 1200, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Failed to read file"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Invalid image"));
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          let dataUrl = canvas.toDataURL("image/webp", quality);
+          if (!dataUrl.startsWith("data:image/webp")) {
+            dataUrl = canvas.toDataURL("image/jpeg", quality);
+          }
+          const originalKB = Math.round(file.size / 1024);
+          const compressedKB = Math.round((dataUrl.length * 3) / 4 / 1024);
+          resolve({ dataUrl, originalKB, compressedKB });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderStoryPhotoPreview(key, metaText = "") {
+    const wrap = document.getElementById(`preview-${key}`);
+    if (!wrap) return;
+    const url = storyPhotos[key];
+    if (!url) {
+      wrap.hidden = true;
+      return;
+    }
+    wrap.hidden = false;
+    wrap.style.display = "flex";
+    wrap.style.alignItems = "center";
+    wrap.style.gap = "10px";
+    wrap.style.marginTop = "8px";
+    wrap.querySelector("img").src = url;
+    wrap.querySelector(".photo-meta").textContent = metaText || "Saved photo";
+  }
+
+  function renderAdminGallery() {
+    const container = document.getElementById("admin-gallery-list");
+    if (!container) return;
+    if (!galleryPhotos.length) {
+      container.innerHTML = `<p style="color:var(--ink-muted); font-size:12px;">No gallery photos uploaded yet.</p>`;
+      return;
+    }
+    container.innerHTML = galleryPhotos
+      .map(
+        (item, idx) => `
+      <div class="glass-paper" style="padding:10px;">
+        <img src="${item.url}" alt="Gallery ${idx + 1}" style="width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:3px; margin-bottom:8px;" />
+        <input type="text" data-gallery-caption="${idx}" value="${escapeHtml(item.caption || "")}" placeholder="Caption (optional)" style="width:100%; padding:6px 8px; font-size:12px; margin-bottom:6px; border:1px solid rgba(185,154,73,0.35); border-radius:3px;" />
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:10px; color:var(--ink-muted);">${escapeHtml(item.meta || "Ready")}</span>
+          <button type="button" class="mini-btn danger" data-remove-gallery="${idx}">Remove</button>
+        </div>
+      </div>`
+      )
+      .join("");
+
+    container.querySelectorAll("[data-gallery-caption]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        galleryPhotos[Number(inp.dataset.galleryCaption)].caption = inp.value;
+      });
+    });
+
+    container.querySelectorAll("[data-remove-gallery]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        galleryPhotos.splice(Number(btn.dataset.removeGallery), 1);
+        renderAdminGallery();
+      });
+    });
+  }
+
+  document.querySelectorAll(".story-photo-input").forEach((input) => {
+    input.addEventListener("change", async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const key = input.dataset.photoKey;
+      const { dataUrl, originalKB, compressedKB } = await compressImage(file, 1100, 0.78);
+      storyPhotos[key] = dataUrl;
+      renderStoryPhotoPreview(key, `${originalKB} KB → ${compressedKB} KB`);
+    });
+  });
+
+  document.querySelectorAll(".remove-photo-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.photoKey;
+      delete storyPhotos[key];
+      const input = document.querySelector(`.story-photo-input[data-photo-key="${key}"]`);
+      if (input) input.value = "";
+      renderStoryPhotoPreview(key);
+    });
+  });
+
+  const galleryUploadInput = document.getElementById("gallery-upload-input");
+  if (galleryUploadInput) {
+    galleryUploadInput.addEventListener("change", async () => {
+      const files = Array.from(galleryUploadInput.files || []);
+      for (const file of files) {
+        const { dataUrl, originalKB, compressedKB } = await compressImage(file, 1200, 0.78);
+        galleryPhotos.push({
+          url: dataUrl,
+          caption: "",
+          meta: `${originalKB} KB → ${compressedKB} KB`,
+        });
+      }
+      galleryUploadInput.value = "";
+      renderAdminGallery();
+    });
+  }
+
   async function loadContent() {
     try {
       const res = await fetch("/api/content");
       const { content } = await res.json();
-      if (!content) return;
+      if (!content) {
+        renderAdminGallery();
+        return;
+      }
       Object.entries(cmsFields).forEach(([key, id]) => {
         const el = document.getElementById(id);
         if (el && content[key] !== undefined) el.value = content[key];
       });
+      ["story1Photo", "story2Photo", "story3Photo", "story4Photo"].forEach((k) => {
+        if (content[k]) {
+          storyPhotos[k] = content[k];
+          renderStoryPhotoPreview(k, "Saved in DB");
+        }
+      });
+      galleryPhotos = Array.isArray(content.galleryPhotos) ? content.galleryPhotos : [];
+      renderAdminGallery();
     } catch {
-      // ignore
+      renderAdminGallery();
     }
   }
 
@@ -141,6 +283,12 @@
       const val = document.getElementById(id).value.trim();
       if (val) content[key] = val;
     });
+    ["story1Photo", "story2Photo", "story3Photo", "story4Photo"].forEach((k) => {
+      if (storyPhotos[k]) content[k] = storyPhotos[k];
+    });
+    if (galleryPhotos.length) {
+      content.galleryPhotos = galleryPhotos.map(({ url, caption }) => ({ url, caption: caption || "" }));
+    }
     try {
       const res = await fetch("/api/content", {
         method: "PUT",

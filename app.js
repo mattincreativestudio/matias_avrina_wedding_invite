@@ -40,13 +40,24 @@
       const cData = await cRes.json();
       if (cData.content) {
         Object.entries(cData.content).forEach(([key, val]) => {
-          document.querySelectorAll(`[data-cms="${key}"]`).forEach((el) => {
-            el.textContent = val;
-          });
-          document.querySelectorAll(`[data-cms-href="${key}"]`).forEach((el) => {
-            el.href = val;
-          });
+          if (typeof val === "string") {
+            document.querySelectorAll(`[data-cms="${key}"]`).forEach((el) => {
+              el.textContent = val;
+            });
+            document.querySelectorAll(`[data-cms-href="${key}"]`).forEach((el) => {
+              el.href = val;
+            });
+            document.querySelectorAll(`[data-cms-img="${key}"]`).forEach((img) => {
+              if (val) {
+                img.src = val;
+                img.hidden = false;
+              }
+            });
+          }
         });
+        if (Array.isArray(cData.content.galleryPhotos) && cData.content.galleryPhotos.length) {
+          renderDynamicGallery(cData.content.galleryPhotos);
+        }
         syncDynamicVisibility();
       }
     } catch {
@@ -455,14 +466,33 @@
   const lightboxCaption = document.getElementById("lightbox-caption");
   const lightboxClose = document.getElementById("lightbox-close");
 
-  document.querySelectorAll(".gallery-card").forEach((card) => {
-    card.addEventListener("click", () => {
-      if (!lightbox || !lightboxStage) return;
-      lightboxStage.innerHTML = card.innerHTML;
-      if (lightboxCaption) lightboxCaption.textContent = card.dataset.caption || "";
-      lightbox.hidden = false;
+  function bindLightbox() {
+    document.querySelectorAll(".gallery-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        if (!lightbox || !lightboxStage) return;
+        lightboxStage.innerHTML = card.innerHTML;
+        if (lightboxCaption) lightboxCaption.textContent = card.dataset.caption || "";
+        lightbox.hidden = false;
+      });
     });
-  });
+  }
+  bindLightbox();
+
+  function renderDynamicGallery(photos) {
+    const rail = document.getElementById("gallery-rail");
+    const emptyNote = document.getElementById("gallery-empty-note");
+    if (!rail) return;
+    if (emptyNote) emptyNote.hidden = true;
+    rail.innerHTML = photos
+      .map(
+        (p, idx) => `
+      <figure class="gallery-card magnetic" data-index="${idx}" data-caption="${escapeHtml(p.caption || "")}">
+        <img src="${p.url}" alt="${escapeHtml(p.caption || `Portrait ${idx + 1}`)}" loading="lazy" />
+      </figure>`
+      )
+      .join("");
+    bindLightbox();
+  }
 
   if (lightboxClose) lightboxClose.addEventListener("click", () => (lightbox.hidden = true));
   if (lightbox) {
