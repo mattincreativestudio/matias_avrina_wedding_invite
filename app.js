@@ -256,12 +256,11 @@
     const { gsap, ScrollTrigger } = window;
     gsap.registerPlugin(ScrollTrigger);
 
-    // Hero entrance
+    // Hero entrance (subtle y motion without hiding text)
     gsap.from(".reveal-text", {
-      y: 26,
-      opacity: 0,
-      duration: 1,
-      stagger: 0.1,
+      y: 18,
+      duration: 0.85,
+      stagger: 0.08,
       ease: "power3.out",
     });
 
@@ -338,6 +337,13 @@
   }
 
   if (openBtn) openBtn.addEventListener("click", openInvitation);
+
+  if (params.get("open") === "1") {
+    document.body.classList.remove("is-locked");
+    if (curtain) curtain.style.display = "none";
+    if (floatingNav) floatingNav.classList.add("is-visible");
+    initScrollAnimations();
+  }
 
   // =========================================================
   // 7. LIVE COUNTDOWN & .ICS DOWNLOAD
