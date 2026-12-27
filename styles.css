@@ -640,7 +640,8 @@ main {
     margin: 4px 0 20px;
   }
   .section {
-    padding: 52px 20px;
+    padding: 72px 20px 52px;
+    scroll-margin-top: 56px;
   }
   .section-header {
     margin-bottom: 28px;
@@ -707,6 +708,7 @@ main {
   max-width: 1080px;
   margin: 0 auto;
   padding: 96px clamp(18px, 5vw, 48px);
+  scroll-margin-top: 76px;
   overflow-x: clip;
 }
 
@@ -750,7 +752,6 @@ main {
 .count-card {
   padding: 28px 16px;
   text-align: center;
-  transition: transform 0.25s ease;
 }
 
 .count-value {
@@ -781,7 +782,7 @@ main {
   .countdown-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
-    margin-bottom: 24px;
+    margin-bottom: 28px;
   }
   .count-card {
     padding: 20px 10px;

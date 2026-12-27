@@ -354,17 +354,17 @@
       });
     }
 
-    // Card reveals
+    // Card reveals (clear transform after animation so hover/layout never overlap)
     [".count-card", ".event-card", ".timeline-item", ".gallery-card"].forEach((sel) => {
       gsap.from(sel, {
-        y: 30,
-        opacity: 0,
-        duration: 0.85,
-        stagger: 0.12,
+        y: 18,
+        duration: 0.65,
+        stagger: 0.08,
         ease: "power3.out",
+        clearProps: "transform",
         scrollTrigger: {
           trigger: sel,
-          start: "top 84%",
+          start: "top 88%",
           once: true,
         },
       });
