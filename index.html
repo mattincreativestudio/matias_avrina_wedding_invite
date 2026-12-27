@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 · 06 · 27 — Matias Austin &amp; Erisa Avrina Christa</title>
+  <meta
+    name="description"
+    content="Save the Date &amp; Digital Wedding Invitation for Matias Austin &amp; Erisa Avrina Christa — February 6, 2027."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="is-locked">
+  <!-- 3D / Pointer-Reactive Gold Dust Canvas -->
+  <canvas id="gold-dust-canvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle Cotton Paper Grain Overlay -->
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <!-- Custom Magnetic Cursor (Desktop) -->
+  <div class="cursor-dot" id="cursor-dot" aria-hidden="true"></div>
+  <div class="cursor-ring" id="cursor-ring" aria-hidden="true"></div>
+
+  <!-- ========================================================= -->
+  <!-- KINETIC PRELOADER & INTERACTIVE COVER CURTAIN             -->
+  <!-- ========================================================= -->
+  <section class="opening-curtain" id="opening-curtain" aria-label="Invitation Cover">
+    <div class="curtain-bookmark" aria-hidden="true">
+      <svg viewBox="0 0 60 170" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 0 0 L 60 0 L 60 168 L 30 140 L 0 168 Z" fill="#B85C7B" />
+        <path d="M 8 0 L 8 152 M 52 0 L 52 152" stroke="#FAF7F0" stroke-width="1" opacity="0.45" fill="none" />
+        <text x="30" y="84" text-anchor="middle" fill="#FAF7F0" font-family="Jost, sans-serif" font-size="13" letter-spacing="2">M·A</text>
+      </svg>
+    </div>
+
+    <div class="curtain-inner">
+      <!-- Animated SVG Numerals Draw -->
+      <div class="curtain-numerals" aria-hidden="true">
+        <svg viewBox="0 0 360 120" xmlns="http://www.w3.org/2000/svg">
+          <g fill="none" stroke="#B85C7B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- 02 -->
+            <path class="draw-path" d="M 44 26 C 58 26, 66 42, 66 60 C 66 78, 58 94, 44 94 C 30 94, 22 78, 22 60 C 22 42, 30 26, 44 26 Z" />
+            <path class="draw-path" d="M 78 36 C 92 22, 114 30, 112 52 C 110 70, 86 80, 78 94 L 116 94" />
+            <!-- dot -->
+            <circle cx="136" cy="60" r="2.2" fill="#B85C7B" stroke="none" />
+            <!-- 06 -->
+            <path class="draw-path" d="M 166 26 C 180 26, 188 42, 188 60 C 188 78, 180 94, 166 94 C 152 94, 144 78, 144 60 C 144 42, 152 26, 166 26 Z" />
+            <path class="draw-path" d="M 228 28 C 206 34, 196 58, 198 78 C 200 94, 214 98, 224 94 C 234 90, 236 74, 226 66 C 216 58, 200 66, 198 76" />
+            <!-- dot -->
+            <circle cx="254" cy="60" r="2.2" fill="#B85C7B" stroke="none" />
+            <!-- 27 -->
+            <path class="draw-path" d="M 272 36 C 286 22, 308 30, 306 52 C 304 70, 280 80, 272 94 L 310 94" />
+            <path class="draw-path" d="M 320 28 L 354 28 C 342 52, 334 74, 332 95" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="preloader-bar" id="preloader-bar">
+        <div class="preloader-fill" id="preloader-fill"></div>
+      </div>
+      <p class="preloader-percent" id="preloader-percent">00%</p>
+
+      <div class="curtain-reveal" id="curtain-reveal">
+        <p class="curtain-kicker">THE WEDDING CELEBRATION OF</p>
+        <h1 class="curtain-names foil-text">MATIAS AUSTIN &amp;<br />ERISA AVRINA CHRISTA</h1>
+        <div class="rose-dash"></div>
+        <p class="curtain-guest-label">Specially Invited</p>
+        <p class="curtain-guest-name" id="guest-name-display">Honored Guest</p>
+
+        <button class="btn-open-invitation magnetic" id="open-invitation-btn" type="button">
+          <span class="btn-glow"></span>
+          <span class="btn-label">OPEN INVITATION</span>
+          <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- FLOATING NAVIGATION PILL                                  -->
+  <!-- ========================================================= -->
+  <header class="floating-nav" id="floating-nav">
+    <a href="#hero" class="nav-brand magnetic">M·A</a>
+    <nav class="nav-links" aria-label="Primary Navigation">
+      <a href="#countdown" class="magnetic">Date</a>
+      <a href="#celebration" class="magnetic">Venue</a>
+      <a href="#story" class="magnetic">Story</a>
+      <a href="#gallery" class="magnetic">Gallery</a>
+      <a href="#rsvp" class="magnetic">RSVP</a>
+    </nav>
+    <a href="#rsvp" class="nav-cta magnetic">Confirm</a>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- MAIN EXPERIENCE                                           -->
+  <!-- ========================================================= -->
+  <main id="main-content">
+    <!-- 1. HERO SECTION (100% Faithful Editorial Composition) -->
+    <section class="hero-section" id="hero">
+      <!-- Top-left M·A Bookmark -->
+      <div class="hero-bookmark" aria-hidden="true">
+        <svg viewBox="0 0 56 156" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 0 0 L 56 0 L 56 154 L 28 128 L 0 154 Z" fill="#B85C7B" />
+          <path d="M 7 0 L 7 140 M 49 0 L 49 140" stroke="#FAF7F0" stroke-width="0.9" opacity="0.45" fill="none" />
+          <text x="28" y="76" text-anchor="middle" fill="#FAF7F0" font-family="Jost, sans-serif" font-size="12" letter-spacing="1.8">M·A</text>
+        </svg>
+      </div>
+
+      <!-- Fine-line Botanical Sprig -->
+      <div class="hero-botanical" data-parallax="0.18" aria-hidden="true">
+        <svg viewBox="0 0 180 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path class="scroll-draw" d="M 24 240 C 34 166, 74 88, 148 24" stroke="#B99A49" stroke-width="1.5" stroke-linecap="round" />
+          <path class="scroll-draw" d="M 40 194 C 16 178, 8 154, 20 138 C 38 148, 48 172, 40 194 Z" stroke="#B99A49" stroke-width="1.2" />
+          <path class="scroll-draw" d="M 52 170 C 80 164, 104 172, 112 190 C 90 196, 66 188, 52 170 Z" stroke="#B99A49" stroke-width="1.2" />
+          <path class="scroll-draw" d="M 70 128 C 44 110, 38 84, 52 68 C 70 80, 80 106, 70 128 Z" stroke="#B99A49" stroke-width="1.2" />
+          <path class="scroll-draw" d="M 88 100 C 116 94, 138 102, 146 118 C 124 124, 100 116, 88 100 Z" stroke="#B99A49" stroke-width="1.2" />
+          <path class="scroll-draw" d="M 112 64 C 92 46, 90 24, 104 10 C 120 22, 124 44, 112 64 Z" stroke="#B99A49" stroke-width="1.2" />
+          <circle cx="154" cy="18" r="3.5" fill="#B85C7B" opacity="0.85" />
+          <circle cx="132" cy="40" r="2.4" fill="#B85C7B" opacity="0.7" />
+        </svg>
+      </div>
+
+      <div class="hero-grid">
+        <!-- Left Editorial Copy -->
+        <div class="hero-copy">
+          <p class="hero-kicker reveal-text">SAVE THE DATE</p>
+          <div class="rose-dash reveal-line"></div>
+          <p class="hero-sub reveal-text">for the wedding of</p>
+          <h2 class="hero-couple foil-text reveal-text">
+            MATIAS AUSTIN &amp;<br />
+            ERISA AVRINA CHRISTA
+          </h2>
+          <div class="rose-dash reveal-line"></div>
+          <p class="hero-date reveal-text">February 6, 2027</p>
+          <p class="hero-venue reveal-text">[Venue Name, City]</p>
+
+          <div class="hero-actions reveal-text">
+            <a href="#celebration" class="btn-outline magnetic">EXPLORE DETAILS</a>
+            <a href="#rsvp" class="btn-rose magnetic">RSVP NOW</a>
+          </div>
+        </div>
+
+        <!-- Right Oversized Stacked Numerals 02 / 06 / 27 -->
+        <div class="hero-numerals" aria-hidden="true">
+          <svg viewBox="360 60 600 1200" xmlns="http://www.w3.org/2000/svg">
+            <g fill="#B85C7B" class="numeral-group">
+              <g class="numeral-row" data-depth="0.12">
+                <path
+                  fill-rule="evenodd"
+                  d="M 465 186 C 514 186, 550 238, 550 310 C 550 382, 514 434, 465 434 C 416 434, 380 382, 380 310 C 380 238, 416 186, 465 186 Z M 465 193 C 423 193, 391 243, 391 310 C 391 377, 423 427, 465 427 C 507 427, 539 377, 539 310 C 539 243, 507 193, 465 193 Z"
+                />
+                <path
+                  d="M 552 84 C 620 76, 678 122, 678 196 C 678 264, 632 320, 602 384 L 724 356 L 726 365 L 584 398 C 596 334, 666 266, 666 196 C 666 128, 614 86, 552 92 Z"
+                />
+              </g>
+              <g class="numeral-row" data-depth="0.22">
+                <path
+                  fill-rule="evenodd"
+                  d="M 562 430 C 606 430, 638 486, 638 566 C 638 646, 606 702, 562 702 C 518 702, 486 646, 486 566 C 486 486, 518 430, 562 430 Z M 562 437 C 524 437, 497 492, 497 566 C 497 640, 524 695, 562 695 C 600 695, 627 640, 627 566 C 627 492, 600 437, 562 437 Z"
+                />
+                <path
+                  fill-rule="evenodd"
+                  d="M 804 424 C 732 448, 680 534, 680 632 C 680 704, 722 742, 772 742 C 822 742, 856 700, 856 648 C 856 598, 820 564, 772 564 C 734 564, 704 584, 691 614 C 698 532, 742 464, 808 434 Z M 772 572 C 814 572, 845 604, 845 648 C 845 696, 814 734, 772 734 C 728 734, 692 698, 692 640 C 692 600, 728 572, 772 572 Z"
+                />
+              </g>
+              <g class="numeral-row" data-depth="0.32">
+                <path
+                  d="M 594 766 C 674 762, 720 830, 714 934 C 708 1030, 654 1122, 622 1212 L 754 1178 L 756 1188 L 600 1228 C 626 1126, 694 1030, 700 934 C 706 838, 666 774, 594 776 Z"
+                />
+                <path
+                  d="M 746 832 C 806 814, 874 806, 926 812 C 884 914, 852 1044, 846 1186 L 835 1186 C 841 1044, 872 918, 912 822 C 864 818, 802 824, 748 840 Z"
+                />
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="scroll-indicator" aria-hidden="true">
+        <span>SCROLL</span>
+        <div class="scroll-line"></div>
+      </div>
+    </section>
+
+    <!-- 2. LIVE KINETIC COUNTDOWN -->
+    <section class="section countdown-section" id="countdown">
+      <div class="section-header">
+        <p class="eyebrow">COUNTING DOWN TO</p>
+        <h2 class="section-title foil-text">FEBRUARY 6, 2027</h2>
+        <div class="rose-dash center"></div>
+      </div>
+
+      <div class="countdown-grid">
+        <div class="count-card glass-paper" data-tilt>
+          <span class="count-value" id="cd-days">000</span>
+          <span class="count-label">DAYS</span>
+        </div>
+        <div class="count-card glass-paper" data-tilt>
+          <span class="count-value" id="cd-hours">00</span>
+          <span class="count-label">HOURS</span>
+        </div>
+        <div class="count-card glass-paper" data-tilt>
+          <span class="count-value" id="cd-minutes">00</span>
+          <span class="count-label">MINUTES</span>
+        </div>
+        <div class="count-card glass-paper" data-tilt>
+          <span class="count-value" id="cd-seconds">00</span>
+          <span class="count-label">SECONDS</span>
+        </div>
+      </div>
+
+      <div class="calendar-actions">
+        <a
+          class="btn-outline magnetic"
+          id="gcal-link"
+          href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Wedding+of+Matias+%26+Avrina&dates=20270206T080000Z/20270206T150000Z&details=Save+the+Date+for+Matias+Austin+%26+Erisa+Avrina+Christa&location=Venue+To+Be+Confirmed"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ADD TO GOOGLE CALENDAR
+        </a>
+        <button class="btn-outline magnetic" id="ics-download-btn" type="button">
+          DOWNLOAD .ICS (APPLE / OUTLOOK)
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. THE CELEBRATION & NAVIGATION -->
+    <section class="section celebration-section" id="celebration">
+      <div class="botanical-crest" aria-hidden="true">
+        <svg viewBox="0 0 220 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path class="scroll-draw" d="M 110 66 C 78 60, 52 40, 34 16" stroke="#B99A49" stroke-width="1.4" stroke-linecap="round" />
+          <path class="scroll-draw" d="M 78 54 C 62 38, 62 20, 74 10 C 84 20, 86 38, 78 54 Z" stroke="#B99A49" stroke-width="1.2" />
+          <path class="scroll-draw" d="M 56 38 C 36 40, 22 50, 18 62 C 32 64, 48 54, 56 38 Z" stroke="#B99A49" stroke-width="1.2" />
+          <path class="scroll-draw" d="M 110 66 C 142 60, 168 40, 186 16" stroke="#B99A49" stroke-width="1.4" stroke-linecap="round" />
+          <path class="scroll-draw" d="M 142 54 C 158 38, 158 20, 146 10 C 136 20, 134 38, 142 54 Z" stroke="#B99A49" stroke-width="1.2" />
+          <path class="scroll-draw" d="M 164 38 C 184 40, 198 50, 202 62 C 188 64, 172 54, 164 38 Z" stroke="#B99A49" stroke-width="1.2" />
+          <path class="scroll-draw" d="M 110 66 L 110 38" stroke="#B99A49" stroke-width="1.3" />
+          <circle cx="110" cy="30" r="3.5" fill="#B85C7B" />
+        </svg>
+      </div>
+
+      <div class="section-header">
+        <p class="eyebrow">MATIAS &amp; AVRINA</p>
+        <h2 class="section-title foil-text">THE CELEBRATION</h2>
+        <div class="rose-dash center"></div>
+      </div>
+
+      <div class="events-grid">
+        <article class="event-card glass-paper" data-tilt>
+          <span class="event-badge">01 · CEREMONY</span>
+          <h3>HOLY MATRIMONY</h3>
+          <p class="event-date">Saturday, February 6, 2027</p>
+          <p class="event-time">[Ceremony Time TBD]</p>
+          <div class="rose-dash small"></div>
+          <p class="event-venue">[Ceremony Venue Name]</p>
+          <p class="event-address">[Full Venue Address, City]</p>
+          <a
+            href="https://maps.google.com/?q=Jakarta"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-outline magnetic"
+          >
+            OPEN NAVIGATION
+          </a>
+        </article>
+
+        <article class="event-card glass-paper" data-tilt>
+          <span class="event-badge">02 · DINNER &amp; TOAST</span>
+          <h3>WEDDING RECEPTION</h3>
+          <p class="event-date">Saturday, February 6, 2027</p>
+          <p class="event-time">[Reception Time TBD]</p>
+          <div class="rose-dash small"></div>
+          <p class="event-venue">[Reception Venue Name]</p>
+          <p class="event-address">[Full Venue Address, City]</p>
+          <a
+            href="https://maps.google.com/?q=Jakarta"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-outline magnetic"
+          >
+            OPEN NAVIGATION
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. LOVE STORY TIMELINE (Scroll-Driven Line) -->
+    <section class="section story-section" id="story">
+      <div class="section-header">
+        <p class="eyebrow">OUR JOURNEY</p>
+        <h2 class="section-title foil-text">MATIAS &amp; AVRINA</h2>
+        <div class="rose-dash center"></div>
+      </div>
+
+      <div class="timeline-wrapper">
+        <div class="timeline-track" aria-hidden="true">
+          <div class="timeline-progress" id="timeline-progress"></div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-card glass-paper">
+            <span class="timeline-year">CHAPTER I</span>
+            <h3>First Met</h3>
+            <p>[Add your first meeting story — where your paths crossed and the moment everything clicked.]</p>
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-card glass-paper">
+            <span class="timeline-year">CHAPTER II</span>
+            <h3>Growing Together</h3>
+            <p>[Add a favorite memory, milestone trip, or shared adventure along the way.]</p>
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-card glass-paper">
+            <span class="timeline-year">CHAPTER III</span>
+            <h3>The Proposal</h3>
+            <p>[Add the story of how he asked and she said yes — a moment to remember forever.]</p>
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-card glass-paper">
+            <span class="timeline-year">02 · 06 · 27</span>
+            <h3>Forever Begins</h3>
+            <p>Celebrating our next chapter together with family and closest friends.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. EDITORIAL GALLERY (Horizontal Scroll + Lightbox) -->
+    <section class="section gallery-section" id="gallery">
+      <div class="section-header">
+        <p class="eyebrow">PORTRAITS</p>
+        <h2 class="section-title foil-text">EDITORIAL GALLERY</h2>
+        <div class="rose-dash center"></div>
+      </div>
+
+      <div class="gallery-rail" id="gallery-rail">
+        <figure class="gallery-card magnetic" data-index="0" data-caption="Matias &amp; Avrina — Portrait I [Placeholder]">
+          <div class="gallery-art art-1">
+            <span class="art-monogram">M·A</span>
+            <span class="art-label">PHOTO PLACEHOLDER 01</span>
+          </div>
+        </figure>
+        <figure class="gallery-card magnetic" data-index="1" data-caption="Matias &amp; Avrina — Portrait II [Placeholder]">
+          <div class="gallery-art art-2">
+            <span class="art-monogram">02·06·27</span>
+            <span class="art-label">PHOTO PLACEHOLDER 02</span>
+          </div>
+        </figure>
+        <figure class="gallery-card magnetic" data-index="2" data-caption="Matias &amp; Avrina — Portrait III [Placeholder]">
+          <div class="gallery-art art-3">
+            <span class="art-monogram">M·A</span>
+            <span class="art-label">PHOTO PLACEHOLDER 03</span>
+          </div>
+        </figure>
+        <figure class="gallery-card magnetic" data-index="3" data-caption="Matias &amp; Avrina — Portrait IV [Placeholder]">
+          <div class="gallery-art art-4">
+            <span class="art-monogram">FOREVER</span>
+            <span class="art-label">PHOTO PLACEHOLDER 04</span>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 6. DRESS CODE & COLOR PALETTE -->
+    <section class="section dresscode-section" id="dresscode">
+      <div class="section-header">
+        <p class="eyebrow">ATTIRE GUIDE</p>
+        <h2 class="section-title foil-text">DRESS CODE</h2>
+        <div class="rose-dash center"></div>
+        <p class="section-desc">Formal / Semi-Formal Attire in warm, timeless tones.</p>
+      </div>
+
+      <div class="swatch-row">
+        <button class="swatch-btn magnetic is-active" data-name="Dusty Rose" data-note="Soft mauve &amp; muted rose accents" type="button">
+          <span class="swatch-dot" style="background:#B85C7B"></span>
+          <span>Dusty Rose</span>
+        </button>
+        <button class="swatch-btn magnetic" data-name="Champagne Gold" data-note="Warm metallic &amp; sand neutrals" type="button">
+          <span class="swatch-dot" style="background:#B99A49"></span>
+          <span>Champagne Gold</span>
+        </button>
+        <button class="swatch-btn magnetic" data-name="Warm Ivory" data-note="Cream, ecru &amp; soft linen" type="button">
+          <span class="swatch-dot" style="background:#ECE5D6"></span>
+          <span>Warm Ivory</span>
+        </button>
+        <button class="swatch-btn magnetic" data-name="Deep Espresso" data-note="Dark taupe, espresso &amp; charcoal" type="button">
+          <span class="swatch-dot" style="background:#3B312A"></span>
+          <span>Deep Espresso</span>
+        </button>
+      </div>
+      <p class="swatch-active-note" id="swatch-note">Dusty Rose — Soft mauve &amp; muted rose accents</p>
+    </section>
+
+    <!-- 7. INTERACTIVE RSVP & LIVE WISHES WALL -->
+    <section class="section rsvp-section" id="rsvp">
+      <div class="section-header">
+        <p class="eyebrow">KINDLY RESPOND</p>
+        <h2 class="section-title foil-text">RSVP &amp; WISHES</h2>
+        <div class="rose-dash center"></div>
+      </div>
+
+      <div class="rsvp-layout">
+        <form class="rsvp-form glass-paper" id="rsvp-form">
+          <div class="form-group">
+            <label for="rsvp-name">Full Name</label>
+            <input type="text" id="rsvp-name" placeholder="Enter your name" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rsvp-status">Attendance</label>
+              <select id="rsvp-status" required>
+                <option value="Attending">Joyfully Attending</option>
+                <option value="Unable to Attend">Regretfully Unable</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="rsvp-guests">Number of Guests</label>
+              <select id="rsvp-guests">
+                <option value="1">1 Guest</option>
+                <option value="2">2 Guests</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="rsvp-wish">Wishes &amp; Prayers</label>
+            <textarea id="rsvp-wish" rows="3" placeholder="Leave a warm note for Matias &amp; Avrina..." required></textarea>
+          </div>
+
+          <button class="btn-rose full-width magnetic" type="submit">
+            SEND CONFIRMATION
+          </button>
+          <p class="rsvp-feedback" id="rsvp-feedback" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="wishes-panel glass-paper">
+          <div class="wishes-header">
+            <h3>WARM WISHES</h3>
+            <span class="wishes-count" id="wishes-count">3 Notes</span>
+          </div>
+          <div class="wishes-list" id="wishes-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- FOOTER + GUEST LINK GENERATOR TRIGGER                     -->
+  <!-- ========================================================= -->
+  <footer class="site-footer">
+    <p class="footer-monogram">M · A</p>
+    <p class="footer-names foil-text">MATIAS AUSTIN &amp; ERISA AVRINA CHRISTA</p>
+    <p class="footer-date">02 · 06 · 27</p>
+    <button class="btn-link-tool magnetic" id="open-link-gen" type="button">
+      Generate Personalized Guest Link
+    </button>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- FLOATING AMBIENT AUDIO PLAYER                             -->
+  <!-- ========================================================= -->
+  <button class="audio-pill magnetic" id="audio-toggle" type="button" aria-label="Toggle Ambient Music">
+    <span class="waveform" id="waveform" aria-hidden="true">
+      <i></i><i></i><i></i><i></i>
+    </span>
+    <span class="audio-label" id="audio-label">SOUND OFF</span>
+  </button>
+
+  <!-- ========================================================= -->
+  <!-- LIGHTBOX MODAL (GALLERY)                                  -->
+  <!-- ========================================================= -->
+  <div class="modal-backdrop" id="lightbox-modal" hidden>
+    <div class="modal-card glass-paper">
+      <button class="modal-close magnetic" id="lightbox-close" type="button" aria-label="Close">&times;</button>
+      <div class="lightbox-stage" id="lightbox-stage"></div>
+      <p class="lightbox-caption" id="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- PERSONALIZED GUEST LINK GENERATOR MODAL                   -->
+  <!-- ========================================================= -->
+  <div class="modal-backdrop" id="link-gen-modal" hidden>
+    <div class="modal-card glass-paper link-gen-card">
+      <button class="modal-close magnetic" id="link-gen-close" type="button" aria-label="Close">&times;</button>
+      <p class="eyebrow">INVITATION TOOL</p>
+      <h3 class="foil-text">GUEST LINK GENERATOR</h3>
+      <div class="form-group">
+        <label for="gen-guest-input">Guest Name</label>
+        <input type="text" id="gen-guest-input" placeholder="e.g. Bapak &amp; Ibu Wijaya" />
+      </div>
+      <div class="generated-url-box" id="generated-url-box">?to=Honored+Guest</div>
+      <button class="btn-rose full-width magnetic" id="copy-guest-link" type="button">COPY INVITATION LINK</button>
+    </div>
+  </div>
+
+  <!-- GSAP + ScrollTrigger + Lenis -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
