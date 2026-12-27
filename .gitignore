@@ -1,6 +1,7 @@
 web-cover-desktop.png
 web-cover-mobile.png
 web-mobile-hero.png
+web-desktop-hero.png
 node_modules/
 .env
 .env.local
