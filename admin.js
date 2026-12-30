@@ -381,27 +381,84 @@
     });
   }
 
+  const bgMusicHint = document.getElementById("bg-music-hint");
+
   if (bgMusicFileInput) {
-    bgMusicFileInput.addEventListener("change", () => {
+    bgMusicFileInput.addEventListener("change", async () => {
       const file = bgMusicFileInput.files?.[0];
       if (!file) return;
       const statusEl = document.getElementById("cms-status");
-      if (file.size > 2.8 * 1024 * 1024) {
-        if (statusEl) {
-          statusEl.textContent = "Audio file is larger than 2.8 MB. Please compress it (e.g. 96–128 kbps MP3) or paste an MP3 URL.";
+      if (file.size > 10 * 1024 * 1024) {
+        const msg = "File terlalu besar (maks. 10 MB). Kompres dulu atau tempel link MP3.";
+        if (bgMusicHint) {
+          bgMusicHint.textContent = msg;
+          bgMusicHint.style.color = "var(--rose-dark)";
         }
+        if (statusEl) statusEl.textContent = msg;
         bgMusicFileInput.value = "";
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        bgMusicUrl = reader.result;
+
+      if (bgMusicHint) {
+        bgMusicHint.style.color = "var(--gold-dark)";
+        bgMusicHint.textContent = "Reading audio...";
+      }
+
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Failed to read audio file"));
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(file);
+        });
+
+        const base64 = String(dataUrl).split(",")[1] || "";
+        const chunkSize = 1400000; // ~1.4MB per chunk (< 4.5MB Vercel limit)
+        const totalChunks = Math.max(1, Math.ceil(base64.length / chunkSize));
+        let uploadedUrl = "";
+
+        for (let i = 0; i < totalChunks; i++) {
+          if (bgMusicHint) {
+            bgMusicHint.textContent = `Uploading... ${Math.round(((i + 1) / totalChunks) * 100)}%`;
+          }
+          const chunk = base64.slice(i * chunkSize, (i + 1) * chunkSize);
+          const res = await fetch("/api/media", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: "bg_music",
+              mimeType: file.type || "audio/mpeg",
+              fileName: file.name,
+              chunkIndex: i,
+              totalChunks,
+              chunk,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || `Upload failed (HTTP ${res.status})`);
+          }
+          if (data.url) uploadedUrl = data.url;
+        }
+
+        bgMusicUrl = uploadedUrl || `/api/media?id=bg_music&v=${Date.now()}`;
         bgMusicName = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+        bgMusicStart = 0;
+        bgMusicEnd = 0;
+        bgMusicDuration = 0;
         if (bgMusicUrlInput) bgMusicUrlInput.value = "";
+        if (bgMusicHint) {
+          bgMusicHint.style.color = "var(--gold-dark)";
+          bgMusicHint.textContent = `Uploaded: ${file.name} — klik Save & Publish Changes!`;
+        }
         renderBgMusicPreview();
         if (statusEl) statusEl.textContent = "";
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        if (bgMusicHint) {
+          bgMusicHint.style.color = "var(--rose-dark)";
+          bgMusicHint.textContent = `Upload gagal: ${err.message}`;
+        }
+      }
     });
   }
 

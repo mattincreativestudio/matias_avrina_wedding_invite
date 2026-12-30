@@ -50,6 +50,15 @@ export async function ensureTables(sql) {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS media_assets (
+      id TEXT PRIMARY KEY,
+      mime_type TEXT NOT NULL,
+      file_name TEXT NOT NULL DEFAULT '',
+      data_base64 TEXT NOT NULL DEFAULT '',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
 }
 
 function getSecret() {
