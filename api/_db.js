@@ -72,6 +72,12 @@ export async function ensureTables(sql) {
     recAddr: "Jl. Mashudi No. 4, Cikampek, Karawang",
     recMaps: "https://maps.app.goo.gl/mhNN19LuKVQz5Pxf6",
     dressCode: "Formal / Semi-Formal Attire in warm, timeless tones.",
+    dressPalette: [
+      { name: "Dusty Rose", hex: "#B85C7B", note: "Soft mauve & muted rose accents" },
+      { name: "Champagne Gold", hex: "#B99A49", note: "Warm metallic & sand neutrals" },
+      { name: "Warm Ivory", hex: "#ECE5D6", note: "Cream, ecru & soft linen" },
+      { name: "Deep Espresso", hex: "#3B312A", note: "Dark taupe, espresso & charcoal" },
+    ],
     story4: "Celebrating our next chapter together with family and closest friends.",
   };
 
@@ -79,6 +85,13 @@ export async function ensureTables(sql) {
     INSERT INTO invitation_content (id, data, updated_at)
     VALUES ('main', ${JSON.stringify(initialContent)}::jsonb, NOW())
     ON CONFLICT (id) DO NOTHING
+  `;
+
+  await sql`
+    UPDATE invitation_content
+    SET data = data || ${JSON.stringify({ dressPalette: initialContent.dressPalette })}::jsonb,
+        updated_at = NOW()
+    WHERE id = 'main' AND NOT (data ? 'dressPalette')
   `;
 }
 

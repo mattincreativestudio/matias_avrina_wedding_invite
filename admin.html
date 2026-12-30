@@ -225,6 +225,52 @@
     .audio-preview-card[hidden] {
       display: none;
     }
+    .palette-card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .palette-select-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 4px;
+      border: 1px solid rgba(185, 154, 73, 0.35);
+      background: rgba(250, 247, 240, 0.72);
+      text-align: left;
+      font-family: inherit;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+    }
+    .palette-select-card.is-selected {
+      border-color: var(--rose);
+      background: rgba(184, 92, 123, 0.1);
+      box-shadow: 0 0 0 1px var(--rose);
+    }
+    .palette-swatch-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+    .custom-palette-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 1.4fr auto;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .custom-palette-row {
+        grid-template-columns: 52px 1fr;
+      }
+      .custom-palette-row input[type="text"],
+      .custom-palette-row button {
+        grid-column: 1 / -1;
+      }
+    }
     .audio-trim-box {
       width: 100%;
       margin-top: 8px;
@@ -391,6 +437,16 @@
           <div class="form-group" style="grid-column: 1 / -1;">
             <label for="cms-dresscode">Dress Code Note</label>
             <input type="text" id="cms-dresscode" placeholder="Formal / Semi-Formal Attire in warm, timeless tones." />
+          </div>
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label>Dress Code Color Palette (Click cards to select / deselect)</label>
+            <div class="palette-card-grid" id="admin-palette-grid"></div>
+            <div class="custom-palette-row">
+              <input type="color" id="custom-color-hex" value="#C46D5E" title="Pick custom color" style="width:52px; height:40px; padding:3px; cursor:pointer;" />
+              <input type="text" id="custom-color-name" placeholder="Color name (e.g. Terracotta)" />
+              <input type="text" id="custom-color-note" placeholder="Short description (e.g. Warm earthy clay)" />
+              <button type="button" class="mini-btn" id="add-custom-color-btn" style="padding:10px 14px;">+ Add Color</button>
+            </div>
           </div>
           <div class="form-group">
             <label for="cms-story-1">Chapter I — First Met</label>

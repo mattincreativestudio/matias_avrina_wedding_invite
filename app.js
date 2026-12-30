@@ -65,6 +65,9 @@
         if (Array.isArray(cData.content.galleryPhotos) && cData.content.galleryPhotos.length) {
           renderDynamicGallery(cData.content.galleryPhotos);
         }
+        if (Array.isArray(cData.content.dressPalette)) {
+          renderDressPalette(cData.content.dressPalette);
+        }
         if (cData.content.bgMusicUrl && bgAudio) {
           bgMusicStart = Number(cData.content.bgMusicStart) || 0;
           bgMusicEnd = Number(cData.content.bgMusicEnd) || 0;
@@ -514,14 +517,46 @@
   // =========================================================
   // 8. DRESS CODE SWATCHES & GALLERY LIGHTBOX
   // =========================================================
+  const swatchRow = document.getElementById("swatch-row");
   const swatchNote = document.getElementById("swatch-note");
-  document.querySelectorAll(".swatch-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".swatch-btn").forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
-      if (swatchNote) swatchNote.textContent = `${btn.dataset.name} — ${btn.dataset.note}`;
+
+  function bindSwatches() {
+    document.querySelectorAll(".swatch-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".swatch-btn").forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        if (swatchNote) {
+          swatchNote.textContent = btn.dataset.note
+            ? `${btn.dataset.name} — ${btn.dataset.note}`
+            : btn.dataset.name;
+        }
+      });
     });
-  });
+  }
+
+  function renderDressPalette(palette) {
+    if (!swatchRow) return;
+    if (!palette || !palette.length) {
+      swatchRow.innerHTML = "";
+      if (swatchNote) swatchNote.textContent = "";
+      return;
+    }
+    swatchRow.innerHTML = palette
+      .map(
+        (c, idx) => `
+      <button class="swatch-btn magnetic ${idx === 0 ? "is-active" : ""}" data-name="${escapeHtml(c.name)}" data-note="${escapeHtml(c.note || "")}" type="button">
+        <span class="swatch-dot" style="background:${escapeHtml(c.hex)}"></span>
+        <span>${escapeHtml(c.name)}</span>
+      </button>`
+      )
+      .join("");
+    const first = palette[0];
+    if (swatchNote) {
+      swatchNote.textContent = first.note ? `${first.name} — ${first.note}` : first.name;
+    }
+    bindSwatches();
+  }
+  bindSwatches();
 
   const lightbox = document.getElementById("lightbox-modal");
   const lightboxStage = document.getElementById("lightbox-stage");

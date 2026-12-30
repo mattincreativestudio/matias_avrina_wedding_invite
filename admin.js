@@ -137,6 +137,75 @@
   let bgMusicStart = 0;
   let bgMusicEnd = 0;
   let bgMusicDuration = 0;
+  const PRESET_PALETTE = [
+    { name: "Dusty Rose", hex: "#B85C7B", note: "Soft mauve & muted rose accents" },
+    { name: "Champagne Gold", hex: "#B99A49", note: "Warm metallic & sand neutrals" },
+    { name: "Warm Ivory", hex: "#ECE5D6", note: "Cream, ecru & soft linen" },
+    { name: "Deep Espresso", hex: "#3B312A", note: "Dark taupe, espresso & charcoal" },
+    { name: "Sage Olive", hex: "#8A9A7B", note: "Soft botanical sage & olive" },
+    { name: "Dusty Blue", hex: "#7B90A8", note: "Muted slate & powder blue" },
+    { name: "Terracotta", hex: "#C46D5E", note: "Warm clay & burnt sienna" },
+    { name: "Classic Black", hex: "#22201E", note: "Timeless formal black tie" },
+  ];
+  let selectedPalette = PRESET_PALETTE.slice(0, 4).map((p) => ({ ...p }));
+  let customPalettePool = [];
+
+  function renderAdminPalette() {
+    const grid = document.getElementById("admin-palette-grid");
+    if (!grid) return;
+    const allOptions = [...PRESET_PALETTE];
+    [...selectedPalette, ...customPalettePool].forEach((c) => {
+      if (!allOptions.some((x) => x.hex.toLowerCase() === c.hex.toLowerCase() && x.name === c.name)) {
+        allOptions.push(c);
+      }
+    });
+
+    grid.innerHTML = allOptions
+      .map((c, idx) => {
+        const isSel = selectedPalette.some((s) => s.hex.toLowerCase() === c.hex.toLowerCase() && s.name === c.name);
+        return `
+        <button type="button" class="palette-select-card ${isSel ? "is-selected" : ""}" data-palette-idx="${idx}">
+          <span class="palette-swatch-circle" style="background:${escapeHtml(c.hex)}"></span>
+          <span style="min-width:0; flex:1;">
+            <strong style="display:block; font-size:12px; color:var(--ink);">${escapeHtml(c.name)}</strong>
+            <span style="display:block; font-size:10px; color:var(--ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.note || c.hex)}</span>
+          </span>
+          <span style="font-size:11px; color:${isSel ? "var(--rose)" : "var(--ink-muted)"};">${isSel ? "✓" : "+"}</span>
+        </button>`;
+      })
+      .join("");
+
+    grid.querySelectorAll("[data-palette-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = allOptions[Number(btn.dataset.paletteIdx)];
+        const existingIdx = selectedPalette.findIndex(
+          (s) => s.hex.toLowerCase() === item.hex.toLowerCase() && s.name === item.name
+        );
+        if (existingIdx > -1) {
+          selectedPalette.splice(existingIdx, 1);
+        } else {
+          selectedPalette.push({ ...item });
+        }
+        renderAdminPalette();
+      });
+    });
+  }
+
+  const addCustomColorBtn = document.getElementById("add-custom-color-btn");
+  if (addCustomColorBtn) {
+    addCustomColorBtn.addEventListener("click", () => {
+      const hex = document.getElementById("custom-color-hex").value;
+      const name = document.getElementById("custom-color-name").value.trim();
+      const note = document.getElementById("custom-color-note").value.trim();
+      if (!name) return;
+      const newColor = { name, hex, note: note || hex };
+      customPalettePool.push(newColor);
+      selectedPalette.push(newColor);
+      document.getElementById("custom-color-name").value = "";
+      document.getElementById("custom-color-note").value = "";
+      renderAdminPalette();
+    });
+  }
 
   function compressImage(file, maxDim = 1200, quality = 0.78) {
     return new Promise((resolve, reject) => {
@@ -598,6 +667,7 @@
         ["story1Photo", "story2Photo", "story3Photo", "story4Photo"].forEach((k) => renderStoryPhotoPreview(k));
         renderAdminGallery();
         renderBgMusicPreview();
+        renderAdminPalette();
         return;
       }
       Object.entries(cmsFields).forEach(([key, id]) => {
@@ -628,9 +698,14 @@
         localStorage.setItem("ma_chat_template_v1", content.chatTemplate);
         renderGuests();
       }
+      if (Array.isArray(content.dressPalette)) {
+        selectedPalette = content.dressPalette.map((p) => ({ ...p }));
+      }
+      renderAdminPalette();
       renderBgMusicPreview();
     } catch {
       renderAdminGallery();
+      renderAdminPalette();
       renderBgMusicPreview();
     }
   }
@@ -659,6 +734,7 @@
     if (chatTemplateEl && chatTemplateEl.value.trim()) {
       content.chatTemplate = chatTemplateEl.value;
     }
+    content.dressPalette = selectedPalette;
     try {
       const res = await fetch("/api/content", {
         method: "PUT",
