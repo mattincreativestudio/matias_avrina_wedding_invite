@@ -61,33 +61,14 @@
         if (cData.content.bgMusicUrl && bgAudio) {
           bgMusicStart = Number(cData.content.bgMusicStart) || 0;
           bgMusicEnd = Number(cData.content.bgMusicEnd) || 0;
-          const rawUrl = cData.content.bgMusicUrl;
-          if (rawUrl.startsWith("data:") || rawUrl.startsWith("blob:")) {
-            bgAudio.src = rawUrl;
-          } else {
-            fetch(rawUrl)
-              .then((r) => (r.ok ? r.blob() : null))
-              .then((blob) => {
-                if (blob) {
-                  bgAudio.src = URL.createObjectURL(blob);
-                } else {
-                  bgAudio.src = rawUrl;
-                }
-                bgAudio.volume = 0.65;
-                if (isPlaying) {
-                  clearInterval(chordInterval);
-                  playCustomTrack();
-                }
-              })
-              .catch(() => {
-                bgAudio.src = rawUrl;
-              });
-          }
+          bgAudio.src = cData.content.bgMusicUrl;
           bgAudio.volume = 0.65;
-          if (isPlaying && bgAudio.getAttribute("src")) {
-            clearInterval(chordInterval);
+          if (audioToggle) audioToggle.hidden = false;
+          if (isPlaying) {
             playCustomTrack();
           }
+        } else if (audioToggle) {
+          audioToggle.hidden = true;
         }
         syncDynamicVisibility();
       }
@@ -265,48 +246,60 @@
   runPreloader();
 
   // =========================================================
-  // 5. AMBIENT WEB AUDIO PLAYER (OFFLINE SAFE)
+  // 5. BACKGROUND AUDIO PLAYER (DATABASE ONLY — NO DUMMY AUDIO)
   // =========================================================
-  let audioCtx = null;
   let isPlaying = false;
-  let chordInterval = null;
   let bgMusicStart = 0;
   let bgMusicEnd = 0;
   const bgAudio = document.getElementById("bg-audio");
   const audioToggle = document.getElementById("audio-toggle");
   const audioLabel = document.getElementById("audio-label");
   const waveform = document.getElementById("waveform");
+  if (audioToggle) audioToggle.hidden = true;
 
   function playCustomTrack() {
     if (!bgAudio || !bgAudio.getAttribute("src")) return;
     bgAudio.volume = 0.65;
-    const seekAndPlay = () => {
-      if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart) {
+    if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart - 0.5) {
+      bgAudio.muted = true;
+      const onMetadata = () => {
         try {
           bgAudio.currentTime = bgMusicStart;
         } catch {
           // ignore
         }
+      };
+      if (bgAudio.readyState >= 1) {
+        onMetadata();
+      } else {
+        bgAudio.addEventListener("loadedmetadata", onMetadata, { once: true });
       }
-      bgAudio.play().catch(() => {});
-    };
-    if (bgAudio.readyState >= 1) {
-      seekAndPlay();
+      bgAudio.addEventListener(
+        "seeked",
+        () => {
+          bgAudio.muted = false;
+        },
+        { once: true }
+      );
     } else {
-      bgAudio.addEventListener("loadedmetadata", seekAndPlay, { once: true });
-      bgAudio.load();
+      bgAudio.muted = false;
     }
+    bgAudio.play().catch(() => {});
   }
 
   if (bgAudio) {
     bgAudio.addEventListener("loadedmetadata", () => {
-      if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart) {
+      if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart - 0.5) {
         bgAudio.currentTime = bgMusicStart;
       }
     });
     bgAudio.addEventListener("timeupdate", () => {
       if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart - 0.5) {
         bgAudio.currentTime = bgMusicStart;
+        return;
+      }
+      if (bgAudio.muted && bgAudio.currentTime >= bgMusicStart - 0.5) {
+        bgAudio.muted = false;
       }
       if (bgMusicEnd > bgMusicStart && bgAudio.currentTime >= bgMusicEnd) {
         bgAudio.currentTime = bgMusicStart;
@@ -314,55 +307,16 @@
     });
   }
 
-  function playWarmChord() {
-    if (!audioCtx || !isPlaying) return;
-    const chords = [
-      [261.63, 329.63, 392.0, 493.88], // Cmaj7
-      [220.0, 261.63, 329.63, 392.0],  // Am7
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
-      [196.0, 246.94, 293.66, 392.0],  // G6
-    ];
-    const chord = chords[Math.floor(Date.now() / 4000) % chords.length];
-    const now = audioCtx.currentTime;
-
-    chord.forEach((freq) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.018, now + 1.2);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.1);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 4.2);
-    });
-  }
-
   function setAudioState(playing) {
     isPlaying = playing;
     if (waveform) waveform.classList.toggle("is-playing", playing);
     if (audioLabel) audioLabel.textContent = playing ? "SOUND ON" : "SOUND OFF";
-    const hasCustomTrack = Boolean(bgAudio && bgAudio.getAttribute("src"));
+    const hasTrack = Boolean(bgAudio && bgAudio.getAttribute("src"));
 
     if (playing) {
-      if (hasCustomTrack) {
-        clearInterval(chordInterval);
-        playCustomTrack();
-        return;
-      }
-      if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (AudioContext) audioCtx = new AudioContext();
-      }
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-      playWarmChord();
-      clearInterval(chordInterval);
-      chordInterval = setInterval(playWarmChord, 4000);
-    } else {
-      clearInterval(chordInterval);
-      if (bgAudio && !bgAudio.paused) bgAudio.pause();
+      if (hasTrack) playCustomTrack();
+    } else if (bgAudio && !bgAudio.paused) {
+      bgAudio.pause();
     }
   }
 

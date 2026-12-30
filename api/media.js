@@ -25,7 +25,7 @@ export default async function handler(req, res) {
 
       res.setHeader("Accept-Ranges", "bytes");
       res.setHeader("Content-Type", mimeType);
-      res.setHeader("Cache-Control", "public, max-age=3600");
+      res.setHeader("Cache-Control", "public, s-maxage=31536000, max-age=31536000, immutable");
 
       if (range) {
         const parts = range.replace(/bytes=/, "").split("-");

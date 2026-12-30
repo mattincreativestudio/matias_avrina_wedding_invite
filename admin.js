@@ -540,6 +540,10 @@
       bgMusicDuration = 0;
       if (bgMusicFileInput) bgMusicFileInput.value = "";
       if (bgMusicUrlInput) bgMusicUrlInput.value = "";
+      if (bgMusicHint) {
+        bgMusicHint.style.color = "var(--ink-muted)";
+        bgMusicHint.textContent = "No background music uploaded yet";
+      }
       renderBgMusicPreview();
     });
   }

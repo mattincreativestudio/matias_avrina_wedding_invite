@@ -456,14 +456,14 @@
             <label for="bg-music-file">Upload Audio File (.mp3 / .m4a / .ogg, max 10 MB) or Paste Direct MP3 URL</label>
             <div class="upload-dropzone" style="margin-bottom: 10px;">
               <input type="file" id="bg-music-file" accept=".mp3,.m4a,.ogg,.wav,audio/*" />
-              <span style="font-size:11px; color:var(--ink-muted);" id="bg-music-hint">Default: Built-in Ambient Piano Chords</span>
+              <span style="font-size:11px; color:var(--ink-muted);" id="bg-music-hint">No background music uploaded yet</span>
             </div>
             <input type="url" id="cms-music-url" placeholder="Or paste direct audio URL (https://.../song.mp3)" />
             <div class="audio-preview-card" id="bg-music-preview" hidden>
               <audio id="bg-music-player" controls style="height: 34px; flex: 1; min-width: 200px;"></audio>
               <span id="bg-music-meta" style="font-size: 11px; color: var(--ink-muted);"></span>
               <button type="button" class="mini-btn" id="preview-clip-btn">Preview Clip</button>
-              <button type="button" class="mini-btn danger" id="remove-bg-music-btn">Reset Default</button>
+              <button type="button" class="mini-btn danger" id="remove-bg-music-btn">Remove Music</button>
 
               <div class="audio-trim-box" id="audio-trim-box">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
