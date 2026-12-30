@@ -61,9 +61,30 @@
         if (cData.content.bgMusicUrl && bgAudio) {
           bgMusicStart = Number(cData.content.bgMusicStart) || 0;
           bgMusicEnd = Number(cData.content.bgMusicEnd) || 0;
-          bgAudio.src = cData.content.bgMusicUrl;
+          const rawUrl = cData.content.bgMusicUrl;
+          if (rawUrl.startsWith("data:") || rawUrl.startsWith("blob:")) {
+            bgAudio.src = rawUrl;
+          } else {
+            fetch(rawUrl)
+              .then((r) => (r.ok ? r.blob() : null))
+              .then((blob) => {
+                if (blob) {
+                  bgAudio.src = URL.createObjectURL(blob);
+                } else {
+                  bgAudio.src = rawUrl;
+                }
+                bgAudio.volume = 0.65;
+                if (isPlaying) {
+                  clearInterval(chordInterval);
+                  playCustomTrack();
+                }
+              })
+              .catch(() => {
+                bgAudio.src = rawUrl;
+              });
+          }
           bgAudio.volume = 0.65;
-          if (isPlaying) {
+          if (isPlaying && bgAudio.getAttribute("src")) {
             clearInterval(chordInterval);
             playCustomTrack();
           }

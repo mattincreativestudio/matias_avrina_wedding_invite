@@ -320,7 +320,24 @@
     }
   }
 
-  function renderBgMusicPreview() {
+  let bgMusicBlobUrl = "";
+
+  async function resolveInstantAudioSrc(url) {
+    if (!url) return "";
+    if (url.startsWith("data:") || url.startsWith("blob:")) return url;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return url;
+      const blob = await res.blob();
+      if (bgMusicBlobUrl) URL.revokeObjectURL(bgMusicBlobUrl);
+      bgMusicBlobUrl = URL.createObjectURL(blob);
+      return bgMusicBlobUrl;
+    } catch {
+      return url;
+    }
+  }
+
+  async function renderBgMusicPreview() {
     if (!bgMusicPreview || !bgMusicPlayer) return;
     if (!bgMusicUrl) {
       bgMusicPreview.hidden = true;
@@ -328,10 +345,11 @@
       return;
     }
     bgMusicPreview.hidden = false;
-    if (bgMusicPlayer.src !== bgMusicUrl) {
-      bgMusicPlayer.src = bgMusicUrl;
-    }
     if (bgMusicMeta) bgMusicMeta.textContent = bgMusicName || "Custom Audio";
+    const instantSrc = await resolveInstantAudioSrc(bgMusicUrl);
+    if (bgMusicPlayer.src !== instantSrc) {
+      bgMusicPlayer.src = instantSrc;
+    }
     updateTrimUI();
   }
 
@@ -470,6 +488,9 @@
           if (data.url) uploadedUrl = data.url;
         }
 
+        const instantSrc = URL.createObjectURL(file);
+        if (bgMusicBlobUrl) URL.revokeObjectURL(bgMusicBlobUrl);
+        bgMusicBlobUrl = instantSrc;
         bgMusicUrl = uploadedUrl || `/api/media?id=bg_music&v=${Date.now()}`;
         bgMusicName = `${file.name} (${Math.round(file.size / 1024)} KB)`;
         bgMusicStart = 0;
@@ -480,7 +501,12 @@
           bgMusicHint.style.color = "var(--gold-dark)";
           bgMusicHint.textContent = `Uploaded: ${file.name} — klik Save & Publish Changes!`;
         }
-        renderBgMusicPreview();
+        if (bgMusicPreview && bgMusicPlayer) {
+          bgMusicPreview.hidden = false;
+          bgMusicPlayer.src = instantSrc;
+          if (bgMusicMeta) bgMusicMeta.textContent = bgMusicName;
+          updateTrimUI();
+        }
         if (statusEl) statusEl.textContent = "";
       } catch (err) {
         if (bgMusicHint) {
