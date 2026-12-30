@@ -10,7 +10,9 @@
   const guestName = rawGuest && rawGuest.trim() ? rawGuest.trim() : "Honored Guest";
   const guestDisplay = document.getElementById("guest-name-display");
   const rsvpNameInput = document.getElementById("rsvp-name");
-  if (guestDisplay) guestDisplay.textContent = guestName;
+  if (guestDisplay) {
+    guestDisplay.textContent = guestSlug ? "\u00A0" : guestName;
+  }
   if (rsvpNameInput && rawGuest) rsvpNameInput.value = guestName;
 
   function syncDynamicVisibility() {
@@ -26,7 +28,10 @@
   syncDynamicVisibility();
 
   async function hydrateFromApi() {
-    if (window.location.protocol === "file:") return;
+    if (window.location.protocol === "file:") {
+      if (guestDisplay && guestSlug) guestDisplay.textContent = guestName;
+      return;
+    }
     try {
       if (guestSlug) {
         const gRes = await fetch(`/api/guests?slug=${encodeURIComponent(guestSlug)}`);
@@ -34,6 +39,8 @@
         if (gData.guest) {
           if (guestDisplay) guestDisplay.textContent = gData.guest.name;
           if (rsvpNameInput) rsvpNameInput.value = gData.guest.name;
+        } else if (guestDisplay) {
+          guestDisplay.textContent = guestName;
         }
       }
       const cRes = await fetch("/api/content");

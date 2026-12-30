@@ -623,6 +623,11 @@
           bgMusicUrlInput.value = bgMusicUrl;
         }
       }
+      if (content.chatTemplate && chatTemplateEl) {
+        chatTemplateEl.value = content.chatTemplate;
+        localStorage.setItem("ma_chat_template_v1", content.chatTemplate);
+        renderGuests();
+      }
       renderBgMusicPreview();
     } catch {
       renderAdminGallery();
@@ -650,6 +655,9 @@
       content.bgMusicName = bgMusicName || "Custom Background Music";
       content.bgMusicStart = Number(bgMusicStart) || 0;
       content.bgMusicEnd = Number(bgMusicEnd) || 0;
+    }
+    if (chatTemplateEl && chatTemplateEl.value.trim()) {
+      content.chatTemplate = chatTemplateEl.value;
     }
     try {
       const res = await fetch("/api/content", {
@@ -771,6 +779,51 @@
   // TAB 3: INVITED GUESTS BOARD & 1-CLICK SHARE
   // =========================================================
   let invitedGuests = [];
+  const DEFAULT_CHAT_TEMPLATE = `Kepada Yth.\n{name}\n\nDengan penuh sukacita, kami mengundang Anda untuk hadir dan memberikan doa restu pada acara pernikahan kami:\n\nMatias Austin & Erisa Avrina Christa\nSabtu, 6 Februari 2027\n\nInformasi lengkap acara, navigasi lokasi, & RSVP dapat diakses melalui tautan undangan personal berikut:\n{url}\n\nMerupakan suatu kehormatan bagi kami apabila Anda berkenan hadir.\nTerima kasih.`;
+
+  const chatTemplateEl = document.getElementById("guest-chat-template");
+  const saveTemplateBtn = document.getElementById("save-template-btn");
+  const resetTemplateBtn = document.getElementById("reset-template-btn");
+  const templateSaveStatus = document.getElementById("template-save-status");
+
+  if (chatTemplateEl) {
+    chatTemplateEl.value = localStorage.getItem("ma_chat_template_v1") || DEFAULT_CHAT_TEMPLATE;
+    chatTemplateEl.addEventListener("input", () => {
+      localStorage.setItem("ma_chat_template_v1", chatTemplateEl.value);
+    });
+  }
+
+  if (saveTemplateBtn && chatTemplateEl) {
+    saveTemplateBtn.addEventListener("click", async () => {
+      localStorage.setItem("ma_chat_template_v1", chatTemplateEl.value);
+      if (templateSaveStatus) templateSaveStatus.textContent = "Saving...";
+      try {
+        const currentRes = await fetch("/api/content");
+        const currentData = await currentRes.json().catch(() => ({}));
+        const merged = { ...(currentData.content || {}), chatTemplate: chatTemplateEl.value };
+        const res = await fetch("/api/content", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: merged }),
+        });
+        if (templateSaveStatus) {
+          templateSaveStatus.textContent = res.ok ? "Template saved!" : "Saved locally (DB offline)";
+        }
+      } catch {
+        if (templateSaveStatus) templateSaveStatus.textContent = "Saved locally";
+      }
+      renderGuests();
+    });
+  }
+
+  if (resetTemplateBtn && chatTemplateEl) {
+    resetTemplateBtn.addEventListener("click", () => {
+      chatTemplateEl.value = DEFAULT_CHAT_TEMPLATE;
+      localStorage.setItem("ma_chat_template_v1", DEFAULT_CHAT_TEMPLATE);
+      if (templateSaveStatus) templateSaveStatus.textContent = "Reset to default";
+      renderGuests();
+    });
+  }
 
   async function loadGuests() {
     try {
@@ -788,9 +841,16 @@
     return `${window.location.origin}/?guest=${encodeURIComponent(guest.slug)}`;
   }
 
-  function buildWaLink(guest) {
+  function buildInviteMessage(guest) {
     const url = buildGuestUrl(guest);
-    const msg = `Dear ${guest.name},\n\nYou are cordially invited to the wedding celebration of Matias Austin & Erisa Avrina Christa (02 · 06 · 27).\n\nOpen your personal invitation:\n${url}`;
+    const tpl = (chatTemplateEl && chatTemplateEl.value) || DEFAULT_CHAT_TEMPLATE;
+    return tpl
+      .replace(/\{name\}/gi, guest.name)
+      .replace(/\{url\}/gi, url);
+  }
+
+  function buildWaLink(guest) {
+    const msg = buildInviteMessage(guest);
     const cleanPhone = String(guest.phone || "").replace(/[^\d]/g, "");
     return cleanPhone
       ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
@@ -821,8 +881,9 @@
           <p class="wish-body" style="font-size:11.5px; word-break:break-all;">${escapeHtml(buildGuestUrl(g))}</p>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="mini-btn" style="background:var(--rose); color:var(--cream-light); border-color:var(--rose);" data-copy-msg-id="${g.id}">Copy Pesan</button>
           <button class="mini-btn" data-copy-slug="${escapeHtml(g.slug)}">Copy Link</button>
-          <a class="mini-btn" style="text-decoration:none; background:var(--rose); color:var(--cream-light); border-color:var(--rose);"
+          <a class="mini-btn" style="text-decoration:none;"
              href="${buildWaLink(g)}" target="_blank" rel="noopener noreferrer" data-share-id="${g.id}">
             Share WA
           </a>
@@ -832,6 +893,27 @@
       </div>`
       )
       .join("");
+
+    list.querySelectorAll("[data-copy-msg-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const g = invitedGuests.find((x) => String(x.id) === String(btn.dataset.copyMsgId));
+        if (!g) return;
+        const msg = buildInviteMessage(g);
+        await navigator.clipboard.writeText(msg);
+        btn.textContent = "Pesan Copied!";
+        if (!g.is_sent) {
+          await fetch("/api/guests", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: g.id, is_sent: true }),
+          });
+          g.is_sent = true;
+          setTimeout(() => renderGuests(), 900);
+        } else {
+          setTimeout(() => (btn.textContent = "Copy Pesan"), 1600);
+        }
+      });
+    });
 
     list.querySelectorAll("[data-copy-slug]").forEach((btn) => {
       btn.addEventListener("click", async () => {

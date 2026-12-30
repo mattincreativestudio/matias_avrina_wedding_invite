@@ -557,6 +557,19 @@
           </div>
         </form>
 
+        <div class="cms-section-title" style="margin: 8px 0 12px;">CHAT MESSAGE TEMPLATE (AUTO-COPY &amp; WHATSAPP)</div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label for="guest-chat-template">
+            Placeholders: <code>{name}</code> = Nama Tamu, <code>{url}</code> = Link Undangan Personal
+          </label>
+          <textarea id="guest-chat-template" rows="6" style="line-height:1.6;"></textarea>
+          <div style="display:flex; gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap;">
+            <button class="mini-btn" id="save-template-btn" type="button">Save Template</button>
+            <button class="mini-btn" id="reset-template-btn" type="button">Reset Template</button>
+            <span id="template-save-status" style="font-size:11.5px; color:var(--gold-dark);"></span>
+          </div>
+        </div>
+
         <div class="toolbar-row">
           <input type="search" id="guest-search" placeholder="Search invited guest..." />
           <button class="btn-outline" id="refresh-guests-btn" type="button" style="padding: 9px 16px;">REFRESH</button>
