@@ -10,13 +10,21 @@
   const logoutBtn = document.getElementById("logout-btn");
 
   let allRsvps = [];
+  let blobConnected = false;
 
   async function checkSession() {
     try {
       const res = await fetch("/api/auth");
       const data = await res.json();
+      blobConnected = Boolean(data.blobConnected);
       if (dbStatusBadge) {
-        dbStatusBadge.textContent = data.dbConnected ? "Neon Postgres Connected" : "No DB (Set DATABASE_URL)";
+        if (data.dbConnected && blobConnected) {
+          dbStatusBadge.textContent = "Neon DB + Vercel Blob";
+        } else if (data.dbConnected) {
+          dbStatusBadge.textContent = "Neon DB (Connect Vercel Blob for fast media)";
+        } else {
+          dbStatusBadge.textContent = "No DB (Set DATABASE_URL)";
+        }
       }
       if (!data.passwordConfigured && envStatusNote) {
         envStatusNote.textContent = "Set ADMIN_PASSWORD & DATABASE_URL in Vercel Environment Variables.";
@@ -430,13 +438,27 @@
 
   const bgMusicHint = document.getElementById("bg-music-hint");
 
+  async function uploadToVercelBlob(file, folder, onProgress) {
+    const { upload } = await import("https://esm.sh/@vercel/blob@3.0.1/client");
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const blob = await upload(`${folder}/${safeName}`, file, {
+      access: "public",
+      handleUploadUrl: "/api/blob-upload",
+      onUploadProgress: ({ percentage }) => {
+        if (onProgress) onProgress(Math.round(percentage));
+      },
+    });
+    return blob.url;
+  }
+
   if (bgMusicFileInput) {
     bgMusicFileInput.addEventListener("change", async () => {
       const file = bgMusicFileInput.files?.[0];
       if (!file) return;
       const statusEl = document.getElementById("cms-status");
-      if (file.size > 10 * 1024 * 1024) {
-        const msg = "File terlalu besar (maks. 10 MB). Kompres dulu atau tempel link MP3.";
+      const maxSize = blobConnected ? 25 * 1024 * 1024 : 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        const msg = `File terlalu besar (maks. ${blobConnected ? "25 MB" : "10 MB"}).`;
         if (bgMusicHint) {
           bgMusicHint.textContent = msg;
           bgMusicHint.style.color = "var(--rose-dark)";
@@ -448,44 +470,51 @@
 
       if (bgMusicHint) {
         bgMusicHint.style.color = "var(--gold-dark)";
-        bgMusicHint.textContent = "Reading audio...";
+        bgMusicHint.textContent = blobConnected ? "Uploading to Vercel Blob CDN... 0%" : "Reading audio...";
       }
 
       try {
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = () => reject(new Error("Failed to read audio file"));
-          reader.onload = () => resolve(reader.result);
-          reader.readAsDataURL(file);
-        });
-
-        const base64 = String(dataUrl).split(",")[1] || "";
-        const chunkSize = 1400000; // ~1.4MB per chunk (< 4.5MB Vercel limit)
-        const totalChunks = Math.max(1, Math.ceil(base64.length / chunkSize));
         let uploadedUrl = "";
 
-        for (let i = 0; i < totalChunks; i++) {
-          if (bgMusicHint) {
-            bgMusicHint.textContent = `Uploading... ${Math.round(((i + 1) / totalChunks) * 100)}%`;
-          }
-          const chunk = base64.slice(i * chunkSize, (i + 1) * chunkSize);
-          const res = await fetch("/api/media", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              id: "bg_music",
-              mimeType: file.type || "audio/mpeg",
-              fileName: file.name,
-              chunkIndex: i,
-              totalChunks,
-              chunk,
-            }),
+        if (blobConnected) {
+          uploadedUrl = await uploadToVercelBlob(file, "music", (pct) => {
+            if (bgMusicHint) bgMusicHint.textContent = `Uploading to Vercel Blob CDN... ${pct}%`;
           });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            throw new Error(data.error || `Upload failed (HTTP ${res.status})`);
+        } else {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error("Failed to read audio file"));
+            reader.onload = () => resolve(reader.result);
+            reader.readAsDataURL(file);
+          });
+
+          const base64 = String(dataUrl).split(",")[1] || "";
+          const chunkSize = 1400000;
+          const totalChunks = Math.max(1, Math.ceil(base64.length / chunkSize));
+
+          for (let i = 0; i < totalChunks; i++) {
+            if (bgMusicHint) {
+              bgMusicHint.textContent = `Uploading to DB... ${Math.round(((i + 1) / totalChunks) * 100)}%`;
+            }
+            const chunk = base64.slice(i * chunkSize, (i + 1) * chunkSize);
+            const res = await fetch("/api/media", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                id: "bg_music",
+                mimeType: file.type || "audio/mpeg",
+                fileName: file.name,
+                chunkIndex: i,
+                totalChunks,
+                chunk,
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              throw new Error(data.error || `Upload failed (HTTP ${res.status})`);
+            }
+            if (data.url) uploadedUrl = data.url;
           }
-          if (data.url) uploadedUrl = data.url;
         }
 
         const instantSrc = URL.createObjectURL(file);
@@ -496,10 +525,10 @@
         bgMusicStart = 0;
         bgMusicEnd = 0;
         bgMusicDuration = 0;
-        if (bgMusicUrlInput) bgMusicUrlInput.value = "";
+        if (bgMusicUrlInput) bgMusicUrlInput.value = blobConnected ? bgMusicUrl : "";
         if (bgMusicHint) {
           bgMusicHint.style.color = "var(--gold-dark)";
-          bgMusicHint.textContent = `Uploaded: ${file.name} — klik Save & Publish Changes!`;
+          bgMusicHint.textContent = `Uploaded${blobConnected ? " to Vercel Blob" : ""}: ${file.name} — klik Save & Publish Changes!`;
         }
         if (bgMusicPreview && bgMusicPlayer) {
           bgMusicPreview.hidden = false;
@@ -532,7 +561,10 @@
   }
 
   if (removeBgMusicBtn) {
-    removeBgMusicBtn.addEventListener("click", () => {
+    removeBgMusicBtn.addEventListener("click", async () => {
+      if (bgMusicUrl && bgMusicUrl.includes("blob.vercel-storage.com")) {
+        fetch(`/api/blob-upload?url=${encodeURIComponent(bgMusicUrl)}`, { method: "DELETE" }).catch(() => {});
+      }
       bgMusicUrl = "";
       bgMusicName = "";
       bgMusicStart = 0;

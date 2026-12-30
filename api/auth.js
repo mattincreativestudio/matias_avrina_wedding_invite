@@ -11,6 +11,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       authenticated: isAdminRequest(req),
       dbConnected: Boolean(getSql()),
+      blobConnected: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
       passwordConfigured: Boolean(process.env.ADMIN_PASSWORD),
     });
   }

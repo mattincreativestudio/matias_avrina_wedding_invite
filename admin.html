@@ -453,12 +453,12 @@
 
           <div class="cms-section-title">BACKGROUND MUSIC (LAGU LATAR)</div>
           <div class="form-group" style="grid-column: 1 / -1;">
-            <label for="bg-music-file">Upload Audio File (.mp3 / .m4a / .ogg, max 10 MB) or Paste Direct MP3 URL</label>
+            <label for="bg-music-file">Upload Audio File (.mp3 / .m4a / .ogg, max 25 MB via Vercel Blob) or Paste Audio URL</label>
             <div class="upload-dropzone" style="margin-bottom: 10px;">
               <input type="file" id="bg-music-file" accept=".mp3,.m4a,.ogg,.wav,audio/*" />
               <span style="font-size:11px; color:var(--ink-muted);" id="bg-music-hint">No background music uploaded yet</span>
             </div>
-            <input type="url" id="cms-music-url" placeholder="Or paste direct audio URL (https://.../song.mp3)" />
+            <input type="url" id="cms-music-url" placeholder="Or paste direct audio URL (https://...)" />
             <div class="audio-preview-card" id="bg-music-preview" hidden>
               <audio id="bg-music-player" controls style="height: 34px; flex: 1; min-width: 200px;"></audio>
               <span id="bg-music-meta" style="font-size: 11px; color: var(--ink-muted);"></span>
