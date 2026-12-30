@@ -408,6 +408,28 @@
     initScrollAnimations();
   }
 
+  // Smooth scroll for navigation links and CTA anchors
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener("click", (e) => {
+      const targetId = anchor.getAttribute("href");
+      if (!targetId || targetId === "#") return;
+      const targetEl = document.querySelector(targetId);
+      if (!targetEl) return;
+      e.preventDefault();
+      const offset = window.innerWidth <= 680 ? -56 : -76;
+      if (lenis && typeof lenis.scrollTo === "function") {
+        lenis.scrollTo(targetEl, {
+          offset,
+          duration: 1.25,
+          easing: (t) => 1 - Math.pow(1 - t, 4),
+        });
+      } else {
+        const top = targetEl.getBoundingClientRect().top + window.scrollY + offset;
+        window.scrollTo({ top, behavior: "smooth" });
+      }
+    });
+  });
+
   if (openBtn) openBtn.addEventListener("click", openInvitation);
 
   if (params.get("open") === "1") {
