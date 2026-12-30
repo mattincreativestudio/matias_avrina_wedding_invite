@@ -59,6 +59,27 @@ export async function ensureTables(sql) {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+
+  const initialContent = {
+    date: "February 6, 2027",
+    heroVenue: "Cikampek, Karawang",
+    matTime: "09:00 WIB",
+    matVenue: "Royal Sport Center Cikampek",
+    matAddr: "Jl. Mashudi No. 4, Cikampek, Karawang",
+    matMaps: "https://maps.app.goo.gl/mhNN19LuKVQz5Pxf6",
+    recTime: "10:00 WIB",
+    recVenue: "Royal Sport Center Cikampek",
+    recAddr: "Jl. Mashudi No. 4, Cikampek, Karawang",
+    recMaps: "https://maps.app.goo.gl/mhNN19LuKVQz5Pxf6",
+    dressCode: "Formal / Semi-Formal Attire in warm, timeless tones.",
+    story4: "Celebrating our next chapter together with family and closest friends.",
+  };
+
+  await sql`
+    INSERT INTO invitation_content (id, data, updated_at)
+    VALUES ('main', ${JSON.stringify(initialContent)}::jsonb, NOW())
+    ON CONFLICT (id) DO NOTHING
+  `;
 }
 
 function getSecret() {
