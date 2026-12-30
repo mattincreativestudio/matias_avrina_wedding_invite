@@ -457,7 +457,7 @@
   // =========================================================
   // 7. LIVE COUNTDOWN & .ICS DOWNLOAD
   // =========================================================
-  const targetTime = new Date("2027-02-06T15:00:00+07:00").getTime();
+  const targetTime = new Date("2027-02-06T09:00:00+07:00").getTime();
   const cdDays = document.getElementById("cd-days");
   const cdHours = document.getElementById("cd-hours");
   const cdMinutes = document.getElementById("cd-minutes");
@@ -486,11 +486,11 @@
         "VERSION:2.0",
         "PRODID:-//Matias & Avrina//Wedding//EN",
         "BEGIN:VEVENT",
-        "DTSTART:20270206T080000Z",
-        "DTEND:20270206T150000Z",
+        "DTSTART:20270206T020000Z",
+        "DTEND:20270206T070000Z",
         "SUMMARY:Wedding of Matias Austin & Erisa Avrina Christa",
-        "DESCRIPTION:Save the Date — 02.06.27",
-        "LOCATION:Venue To Be Confirmed",
+        "DESCRIPTION:Holy Matrimony 09:00 WIB | Reception 10:00 WIB",
+        "LOCATION:Royal Sport Center Cikampek, Jl. Mashudi No. 4, Cikampek, Karawang",
         "END:VEVENT",
         "END:VCALENDAR",
       ].join("\r\n");
