@@ -11,12 +11,14 @@
 
   let allRsvps = [];
   let blobConnected = false;
+  let blobMode = "none";
 
   async function checkSession() {
     try {
       const res = await fetch("/api/auth");
       const data = await res.json();
       blobConnected = Boolean(data.blobConnected);
+      blobMode = data.blobMode || (blobConnected ? "token" : "none");
       if (dbStatusBadge) {
         if (data.dbConnected && blobConnected) {
           dbStatusBadge.textContent = "Neon DB + Vercel Blob";
@@ -439,9 +441,10 @@
   const bgMusicHint = document.getElementById("bg-music-hint");
 
   async function uploadToVercelBlob(file, folder, onProgress) {
-    const { upload } = await import("https://esm.sh/@vercel/blob@3.0.1/client");
+    const mod = await import("https://esm.sh/@vercel/blob@3.0.1/client");
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const blob = await upload(`${folder}/${safeName}`, file, {
+    const uploader = blobMode === "oidc" ? mod.uploadPresigned : mod.upload;
+    const blob = await uploader(`${folder}/${safeName}`, file, {
       access: "public",
       handleUploadUrl: "/api/blob-upload",
       onUploadProgress: ({ percentage }) => {

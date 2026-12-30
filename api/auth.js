@@ -8,10 +8,16 @@ import {
 
 export default async function handler(req, res) {
   if (req.method === "GET") {
+    const blobMode = process.env.BLOB_READ_WRITE_TOKEN
+      ? "token"
+      : process.env.BLOB_STORE_ID
+      ? "oidc"
+      : "none";
     return res.status(200).json({
       authenticated: isAdminRequest(req),
       dbConnected: Boolean(getSql()),
-      blobConnected: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+      blobConnected: blobMode !== "none",
+      blobMode,
       passwordConfigured: Boolean(process.env.ADMIN_PASSWORD),
     });
   }
