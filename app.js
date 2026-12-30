@@ -65,8 +65,7 @@
           bgAudio.volume = 0.65;
           if (isPlaying) {
             clearInterval(chordInterval);
-            if (bgMusicStart > 0) bgAudio.currentTime = bgMusicStart;
-            bgAudio.play().catch(() => {});
+            playCustomTrack();
           }
         }
         syncDynamicVisibility();
@@ -257,6 +256,27 @@
   const audioLabel = document.getElementById("audio-label");
   const waveform = document.getElementById("waveform");
 
+  function playCustomTrack() {
+    if (!bgAudio || !bgAudio.getAttribute("src")) return;
+    bgAudio.volume = 0.65;
+    const seekAndPlay = () => {
+      if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart) {
+        try {
+          bgAudio.currentTime = bgMusicStart;
+        } catch {
+          // ignore
+        }
+      }
+      bgAudio.play().catch(() => {});
+    };
+    if (bgAudio.readyState >= 1) {
+      seekAndPlay();
+    } else {
+      bgAudio.addEventListener("loadedmetadata", seekAndPlay, { once: true });
+      bgAudio.load();
+    }
+  }
+
   if (bgAudio) {
     bgAudio.addEventListener("loadedmetadata", () => {
       if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart) {
@@ -264,6 +284,9 @@
       }
     });
     bgAudio.addEventListener("timeupdate", () => {
+      if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart - 0.5) {
+        bgAudio.currentTime = bgMusicStart;
+      }
       if (bgMusicEnd > bgMusicStart && bgAudio.currentTime >= bgMusicEnd) {
         bgAudio.currentTime = bgMusicStart;
       }
@@ -305,11 +328,7 @@
     if (playing) {
       if (hasCustomTrack) {
         clearInterval(chordInterval);
-        bgAudio.volume = 0.65;
-        if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart) {
-          bgAudio.currentTime = bgMusicStart;
-        }
-        bgAudio.play().catch(() => {});
+        playCustomTrack();
         return;
       }
       if (!audioCtx) {

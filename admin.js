@@ -335,6 +335,24 @@
     updateTrimUI();
   }
 
+  function playPlayerFromStart() {
+    if (!bgMusicPlayer || !bgMusicPlayer.src) return;
+    const seekAndPlay = () => {
+      try {
+        bgMusicPlayer.currentTime = bgMusicStart || 0;
+      } catch {
+        // ignore
+      }
+      bgMusicPlayer.play().catch(() => {});
+    };
+    if (bgMusicPlayer.readyState >= 1) {
+      seekAndPlay();
+    } else {
+      bgMusicPlayer.addEventListener("loadedmetadata", seekAndPlay, { once: true });
+      bgMusicPlayer.load();
+    }
+  }
+
   if (bgMusicPlayer) {
     bgMusicPlayer.addEventListener("loadedmetadata", () => {
       if (Number.isFinite(bgMusicPlayer.duration) && bgMusicPlayer.duration > 0) {
@@ -343,9 +361,15 @@
           bgMusicEnd = bgMusicDuration;
         }
         updateTrimUI();
+        if (bgMusicStart > 0 && bgMusicPlayer.currentTime < bgMusicStart) {
+          bgMusicPlayer.currentTime = bgMusicStart;
+        }
       }
     });
     bgMusicPlayer.addEventListener("timeupdate", () => {
+      if (bgMusicStart > 0 && bgMusicPlayer.currentTime < bgMusicStart - 0.5) {
+        bgMusicPlayer.currentTime = bgMusicStart;
+      }
       if (bgMusicEnd > bgMusicStart && bgMusicPlayer.currentTime >= bgMusicEnd) {
         bgMusicPlayer.currentTime = bgMusicStart;
       }
@@ -361,6 +385,12 @@
         bgMusicStart = Math.max(0, effectiveEnd - 1);
       }
       updateTrimUI();
+      if (bgMusicPlayer && bgMusicPlayer.readyState >= 1) {
+        bgMusicPlayer.currentTime = bgMusicStart;
+      }
+    });
+    trimStartRange.addEventListener("change", () => {
+      playPlayerFromStart();
     });
   }
 
@@ -376,8 +406,7 @@
 
   if (previewClipBtn && bgMusicPlayer) {
     previewClipBtn.addEventListener("click", () => {
-      bgMusicPlayer.currentTime = bgMusicStart || 0;
-      bgMusicPlayer.play().catch(() => {});
+      playPlayerFromStart();
     });
   }
 
