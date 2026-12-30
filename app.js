@@ -58,6 +58,14 @@
         if (Array.isArray(cData.content.galleryPhotos) && cData.content.galleryPhotos.length) {
           renderDynamicGallery(cData.content.galleryPhotos);
         }
+        if (cData.content.bgMusicUrl && bgAudio) {
+          bgAudio.src = cData.content.bgMusicUrl;
+          bgAudio.volume = 0.65;
+          if (isPlaying) {
+            clearInterval(chordInterval);
+            bgAudio.play().catch(() => {});
+          }
+        }
         syncDynamicVisibility();
       }
     } catch {
@@ -239,6 +247,7 @@
   let audioCtx = null;
   let isPlaying = false;
   let chordInterval = null;
+  const bgAudio = document.getElementById("bg-audio");
   const audioToggle = document.getElementById("audio-toggle");
   const audioLabel = document.getElementById("audio-label");
   const waveform = document.getElementById("waveform");
@@ -273,7 +282,15 @@
     isPlaying = playing;
     if (waveform) waveform.classList.toggle("is-playing", playing);
     if (audioLabel) audioLabel.textContent = playing ? "SOUND ON" : "SOUND OFF";
+    const hasCustomTrack = Boolean(bgAudio && bgAudio.getAttribute("src"));
+
     if (playing) {
+      if (hasCustomTrack) {
+        clearInterval(chordInterval);
+        bgAudio.volume = 0.65;
+        bgAudio.play().catch(() => {});
+        return;
+      }
       if (!audioCtx) {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         if (AudioContext) audioCtx = new AudioContext();
@@ -284,6 +301,7 @@
       chordInterval = setInterval(playWarmChord, 4000);
     } else {
       clearInterval(chordInterval);
+      if (bgAudio && !bgAudio.paused) bgAudio.pause();
     }
   }
 

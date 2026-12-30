@@ -122,6 +122,8 @@
 
   let storyPhotos = {};
   let galleryPhotos = [];
+  let bgMusicUrl = "";
+  let bgMusicName = "";
 
   function compressImage(file, maxDim = 1200, quality = 0.78) {
     return new Promise((resolve, reject) => {
@@ -263,15 +265,85 @@
     });
   }
 
+  const bgMusicFileInput = document.getElementById("bg-music-file");
+  const bgMusicUrlInput = document.getElementById("cms-music-url");
+  const bgMusicPreview = document.getElementById("bg-music-preview");
+  const bgMusicPlayer = document.getElementById("bg-music-player");
+  const bgMusicMeta = document.getElementById("bg-music-meta");
+  const removeBgMusicBtn = document.getElementById("remove-bg-music-btn");
+
+  function renderBgMusicPreview() {
+    if (!bgMusicPreview || !bgMusicPlayer) return;
+    if (!bgMusicUrl) {
+      bgMusicPreview.hidden = true;
+      bgMusicPlayer.removeAttribute("src");
+      return;
+    }
+    bgMusicPreview.hidden = false;
+    bgMusicPlayer.src = bgMusicUrl;
+    if (bgMusicMeta) bgMusicMeta.textContent = bgMusicName || "Custom Audio";
+  }
+
+  if (bgMusicFileInput) {
+    bgMusicFileInput.addEventListener("change", () => {
+      const file = bgMusicFileInput.files?.[0];
+      if (!file) return;
+      const statusEl = document.getElementById("cms-status");
+      if (file.size > 2.8 * 1024 * 1024) {
+        if (statusEl) {
+          statusEl.textContent = "Audio file is larger than 2.8 MB. Please compress it (e.g. 96–128 kbps MP3) or paste an MP3 URL.";
+        }
+        bgMusicFileInput.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        bgMusicUrl = reader.result;
+        bgMusicName = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+        if (bgMusicUrlInput) bgMusicUrlInput.value = "";
+        renderBgMusicPreview();
+        if (statusEl) statusEl.textContent = "";
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (bgMusicUrlInput) {
+    bgMusicUrlInput.addEventListener("input", () => {
+      const val = bgMusicUrlInput.value.trim();
+      if (val) {
+        bgMusicUrl = val;
+        bgMusicName = "External Audio URL";
+      } else if (!bgMusicFileInput?.files?.length) {
+        bgMusicUrl = "";
+        bgMusicName = "";
+      }
+      renderBgMusicPreview();
+    });
+  }
+
+  if (removeBgMusicBtn) {
+    removeBgMusicBtn.addEventListener("click", () => {
+      bgMusicUrl = "";
+      bgMusicName = "";
+      if (bgMusicFileInput) bgMusicFileInput.value = "";
+      if (bgMusicUrlInput) bgMusicUrlInput.value = "";
+      renderBgMusicPreview();
+    });
+  }
+
   async function loadContent() {
     storyPhotos = {};
     galleryPhotos = [];
+    bgMusicUrl = "";
+    bgMusicName = "";
     try {
       const res = await fetch("/api/content");
       const { content } = await res.json();
       if (!content) {
         ["story1Photo", "story2Photo", "story3Photo", "story4Photo"].forEach((k) => renderStoryPhotoPreview(k));
         renderAdminGallery();
+        renderBgMusicPreview();
         return;
       }
       Object.entries(cmsFields).forEach(([key, id]) => {
@@ -288,8 +360,17 @@
       });
       galleryPhotos = Array.isArray(content.galleryPhotos) ? content.galleryPhotos : [];
       renderAdminGallery();
+      if (content.bgMusicUrl) {
+        bgMusicUrl = content.bgMusicUrl;
+        bgMusicName = content.bgMusicName || "Saved Background Music";
+        if (bgMusicUrlInput && !bgMusicUrl.startsWith("data:")) {
+          bgMusicUrlInput.value = bgMusicUrl;
+        }
+      }
+      renderBgMusicPreview();
     } catch {
       renderAdminGallery();
+      renderBgMusicPreview();
     }
   }
 
@@ -307,6 +388,10 @@
     });
     if (galleryPhotos.length) {
       content.galleryPhotos = galleryPhotos.map(({ url, caption }) => ({ url, caption: caption || "" }));
+    }
+    if (bgMusicUrl) {
+      content.bgMusicUrl = bgMusicUrl;
+      content.bgMusicName = bgMusicName || "Custom Background Music";
     }
     try {
       const res = await fetch("/api/content", {

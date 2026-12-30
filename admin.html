@@ -179,6 +179,52 @@
       color: var(--rose-dark);
       margin-top: 10px;
     }
+    .upload-dropzone {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px dashed rgba(184, 92, 123, 0.48);
+      border-radius: 4px;
+      background: rgba(250, 247, 240, 0.72);
+    }
+    .upload-dropzone input[type="file"] {
+      width: auto;
+      padding: 0;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .upload-dropzone input[type="file"]::file-selector-button {
+      padding: 7px 14px;
+      margin-right: 12px;
+      border: 1px solid rgba(184, 92, 123, 0.55);
+      border-radius: 2px;
+      background: rgba(184, 92, 123, 0.1);
+      color: var(--rose-dark);
+      font-family: inherit;
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .audio-preview-card {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 4px;
+      background: rgba(250, 247, 240, 0.85);
+      border: 1px solid rgba(185, 154, 73, 0.3);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .audio-preview-card[hidden] {
+      display: none;
+    }
     @media (max-width: 720px) {
       .cms-grid,
       .stats-grid {
@@ -360,8 +406,26 @@
           <div class="cms-section-title">EDITORIAL GALLERY PHOTOS (AUTO-COMPRESS)</div>
           <div class="form-group" style="grid-column: 1 / -1;">
             <label for="gallery-upload-input">Upload Gallery Photos (Multiple allowed — auto-compressed to WebP/JPEG)</label>
-            <input type="file" id="gallery-upload-input" accept="image/*" multiple />
+            <div class="upload-dropzone">
+              <input type="file" id="gallery-upload-input" accept="image/*" multiple />
+              <span style="font-size:11px; color:var(--ink-muted);">Recommended: Portrait 3:4</span>
+            </div>
             <div id="admin-gallery-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:12px; margin-top:12px;"></div>
+          </div>
+
+          <div class="cms-section-title">BACKGROUND MUSIC (LAGU LATAR)</div>
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label for="bg-music-file">Upload Audio File (.mp3 / .m4a / .ogg, max 2.5 MB) or Paste Direct MP3 URL</label>
+            <div class="upload-dropzone" style="margin-bottom: 10px;">
+              <input type="file" id="bg-music-file" accept="audio/*" />
+              <span style="font-size:11px; color:var(--ink-muted);" id="bg-music-hint">Default: Built-in Ambient Piano Chords</span>
+            </div>
+            <input type="url" id="cms-music-url" placeholder="Or paste direct audio URL (https://.../song.mp3)" />
+            <div class="audio-preview-card" id="bg-music-preview" hidden>
+              <audio id="bg-music-player" controls style="height: 34px; flex: 1; min-width: 200px;"></audio>
+              <span id="bg-music-meta" style="font-size: 11px; color: var(--ink-muted);"></span>
+              <button type="button" class="mini-btn danger" id="remove-bg-music-btn">Reset Default</button>
+            </div>
           </div>
 
           <div style="grid-column: 1 / -1; margin-top: 8px;">
