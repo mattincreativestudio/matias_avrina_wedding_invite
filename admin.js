@@ -124,6 +124,9 @@
   let galleryPhotos = [];
   let bgMusicUrl = "";
   let bgMusicName = "";
+  let bgMusicStart = 0;
+  let bgMusicEnd = 0;
+  let bgMusicDuration = 0;
 
   function compressImage(file, maxDim = 1200, quality = 0.78) {
     return new Promise((resolve, reject) => {
@@ -271,6 +274,51 @@
   const bgMusicPlayer = document.getElementById("bg-music-player");
   const bgMusicMeta = document.getElementById("bg-music-meta");
   const removeBgMusicBtn = document.getElementById("remove-bg-music-btn");
+  const previewClipBtn = document.getElementById("preview-clip-btn");
+  const trimStartRange = document.getElementById("trim-start-range");
+  const trimEndRange = document.getElementById("trim-end-range");
+  const trimStartLabel = document.getElementById("trim-start-label");
+  const trimEndLabel = document.getElementById("trim-end-label");
+  const trimSummary = document.getElementById("trim-summary");
+  const trimSelection = document.getElementById("trim-selection");
+
+  function fmtSec(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m}:${String(rem).padStart(2, "0")}`;
+  }
+
+  function updateTrimUI() {
+    const maxDur = Math.max(1, Math.floor(bgMusicDuration || Number(trimEndRange?.max) || 180));
+    if (trimStartRange) trimStartRange.max = maxDur;
+    if (trimEndRange) trimEndRange.max = maxDur;
+
+    if (bgMusicEnd > maxDur || bgMusicEnd <= 0) {
+      bgMusicEnd = bgMusicDuration ? Math.floor(bgMusicDuration) : 0;
+    }
+    if (bgMusicStart >= (bgMusicEnd || maxDur)) {
+      bgMusicStart = Math.max(0, (bgMusicEnd || maxDur) - 1);
+    }
+
+    if (trimStartRange) trimStartRange.value = bgMusicStart;
+    if (trimEndRange) trimEndRange.value = bgMusicEnd || maxDur;
+    if (trimStartLabel) trimStartLabel.textContent = `${fmtSec(bgMusicStart)} (${bgMusicStart}s)`;
+    const endDisplay = bgMusicEnd > 0 ? `${fmtSec(bgMusicEnd)} (${bgMusicEnd}s)` : "End";
+    if (trimEndLabel) trimEndLabel.textContent = endDisplay;
+
+    const effectiveEnd = bgMusicEnd > 0 ? bgMusicEnd : maxDur;
+    const clipLen = Math.max(0, effectiveEnd - bgMusicStart);
+    if (trimSummary) {
+      trimSummary.textContent = `${fmtSec(bgMusicStart)} – ${bgMusicEnd > 0 ? fmtSec(bgMusicEnd) : "End"} (${clipLen}s)`;
+    }
+    if (trimSelection) {
+      const leftPct = (bgMusicStart / maxDur) * 100;
+      const widthPct = Math.max(2, ((effectiveEnd - bgMusicStart) / maxDur) * 100);
+      trimSelection.style.left = `${leftPct}%`;
+      trimSelection.style.width = `${Math.min(100 - leftPct, widthPct)}%`;
+    }
+  }
 
   function renderBgMusicPreview() {
     if (!bgMusicPreview || !bgMusicPlayer) return;
@@ -280,8 +328,57 @@
       return;
     }
     bgMusicPreview.hidden = false;
-    bgMusicPlayer.src = bgMusicUrl;
+    if (bgMusicPlayer.src !== bgMusicUrl) {
+      bgMusicPlayer.src = bgMusicUrl;
+    }
     if (bgMusicMeta) bgMusicMeta.textContent = bgMusicName || "Custom Audio";
+    updateTrimUI();
+  }
+
+  if (bgMusicPlayer) {
+    bgMusicPlayer.addEventListener("loadedmetadata", () => {
+      if (Number.isFinite(bgMusicPlayer.duration) && bgMusicPlayer.duration > 0) {
+        bgMusicDuration = Math.floor(bgMusicPlayer.duration);
+        if (!bgMusicEnd || bgMusicEnd > bgMusicDuration) {
+          bgMusicEnd = bgMusicDuration;
+        }
+        updateTrimUI();
+      }
+    });
+    bgMusicPlayer.addEventListener("timeupdate", () => {
+      if (bgMusicEnd > bgMusicStart && bgMusicPlayer.currentTime >= bgMusicEnd) {
+        bgMusicPlayer.currentTime = bgMusicStart;
+      }
+    });
+  }
+
+  if (trimStartRange) {
+    trimStartRange.addEventListener("input", () => {
+      bgMusicStart = Number(trimStartRange.value) || 0;
+      const maxDur = Math.floor(bgMusicDuration || Number(trimEndRange?.max) || 180);
+      const effectiveEnd = bgMusicEnd > 0 ? bgMusicEnd : maxDur;
+      if (bgMusicStart >= effectiveEnd) {
+        bgMusicStart = Math.max(0, effectiveEnd - 1);
+      }
+      updateTrimUI();
+    });
+  }
+
+  if (trimEndRange) {
+    trimEndRange.addEventListener("input", () => {
+      bgMusicEnd = Number(trimEndRange.value) || 0;
+      if (bgMusicEnd <= bgMusicStart) {
+        bgMusicEnd = Math.min(Number(trimEndRange.max) || 180, bgMusicStart + 1);
+      }
+      updateTrimUI();
+    });
+  }
+
+  if (previewClipBtn && bgMusicPlayer) {
+    previewClipBtn.addEventListener("click", () => {
+      bgMusicPlayer.currentTime = bgMusicStart || 0;
+      bgMusicPlayer.play().catch(() => {});
+    });
   }
 
   if (bgMusicFileInput) {
@@ -326,6 +423,9 @@
     removeBgMusicBtn.addEventListener("click", () => {
       bgMusicUrl = "";
       bgMusicName = "";
+      bgMusicStart = 0;
+      bgMusicEnd = 0;
+      bgMusicDuration = 0;
       if (bgMusicFileInput) bgMusicFileInput.value = "";
       if (bgMusicUrlInput) bgMusicUrlInput.value = "";
       renderBgMusicPreview();
@@ -337,6 +437,9 @@
     galleryPhotos = [];
     bgMusicUrl = "";
     bgMusicName = "";
+    bgMusicStart = 0;
+    bgMusicEnd = 0;
+    bgMusicDuration = 0;
     try {
       const res = await fetch("/api/content");
       const { content } = await res.json();
@@ -363,6 +466,8 @@
       if (content.bgMusicUrl) {
         bgMusicUrl = content.bgMusicUrl;
         bgMusicName = content.bgMusicName || "Saved Background Music";
+        bgMusicStart = Number(content.bgMusicStart) || 0;
+        bgMusicEnd = Number(content.bgMusicEnd) || 0;
         if (bgMusicUrlInput && !bgMusicUrl.startsWith("data:")) {
           bgMusicUrlInput.value = bgMusicUrl;
         }
@@ -392,6 +497,8 @@
     if (bgMusicUrl) {
       content.bgMusicUrl = bgMusicUrl;
       content.bgMusicName = bgMusicName || "Custom Background Music";
+      content.bgMusicStart = Number(bgMusicStart) || 0;
+      content.bgMusicEnd = Number(bgMusicEnd) || 0;
     }
     try {
       const res = await fetch("/api/content", {

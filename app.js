@@ -59,10 +59,13 @@
           renderDynamicGallery(cData.content.galleryPhotos);
         }
         if (cData.content.bgMusicUrl && bgAudio) {
+          bgMusicStart = Number(cData.content.bgMusicStart) || 0;
+          bgMusicEnd = Number(cData.content.bgMusicEnd) || 0;
           bgAudio.src = cData.content.bgMusicUrl;
           bgAudio.volume = 0.65;
           if (isPlaying) {
             clearInterval(chordInterval);
+            if (bgMusicStart > 0) bgAudio.currentTime = bgMusicStart;
             bgAudio.play().catch(() => {});
           }
         }
@@ -247,10 +250,25 @@
   let audioCtx = null;
   let isPlaying = false;
   let chordInterval = null;
+  let bgMusicStart = 0;
+  let bgMusicEnd = 0;
   const bgAudio = document.getElementById("bg-audio");
   const audioToggle = document.getElementById("audio-toggle");
   const audioLabel = document.getElementById("audio-label");
   const waveform = document.getElementById("waveform");
+
+  if (bgAudio) {
+    bgAudio.addEventListener("loadedmetadata", () => {
+      if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart) {
+        bgAudio.currentTime = bgMusicStart;
+      }
+    });
+    bgAudio.addEventListener("timeupdate", () => {
+      if (bgMusicEnd > bgMusicStart && bgAudio.currentTime >= bgMusicEnd) {
+        bgAudio.currentTime = bgMusicStart;
+      }
+    });
+  }
 
   function playWarmChord() {
     if (!audioCtx || !isPlaying) return;
@@ -288,6 +306,9 @@
       if (hasCustomTrack) {
         clearInterval(chordInterval);
         bgAudio.volume = 0.65;
+        if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart) {
+          bgAudio.currentTime = bgMusicStart;
+        }
         bgAudio.play().catch(() => {});
         return;
       }
