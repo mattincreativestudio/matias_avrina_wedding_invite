@@ -43,8 +43,7 @@
           guestDisplay.textContent = guestName;
         }
       }
-      const cRes = await fetch("/api/content");
-      const cData = await cRes.json();
+      const cData = (await (window.__contentPromise || fetch("/api/content").then((r) => r.json()))) || {};
       if (cData.content) {
         Object.entries(cData.content).forEach(([key, val]) => {
           if (typeof val === "string") {
@@ -71,8 +70,11 @@
         if (cData.content.bgMusicUrl && bgAudio) {
           bgMusicStart = Number(cData.content.bgMusicStart) || 0;
           bgMusicEnd = Number(cData.content.bgMusicEnd) || 0;
-          bgAudio.src = cData.content.bgMusicUrl;
+          const baseUrl = String(cData.content.bgMusicUrl).split("#")[0];
+          const targetSrc = bgMusicStart > 0 ? `${baseUrl}#t=${bgMusicStart}` : baseUrl;
+          bgAudio.src = targetSrc;
           bgAudio.volume = 0.65;
+          bgAudio.load();
           if (audioToggle) audioToggle.hidden = false;
           if (isPlaying) {
             playCustomTrack();
@@ -271,29 +273,22 @@
     if (!bgAudio || !bgAudio.getAttribute("src")) return;
     bgAudio.volume = 0.65;
     if (bgMusicStart > 0 && bgAudio.currentTime < bgMusicStart - 0.5) {
-      bgAudio.muted = true;
-      const onMetadata = () => {
-        try {
-          bgAudio.currentTime = bgMusicStart;
-        } catch {
-          // ignore
+      const snapToStart = () => {
+        if (bgAudio.currentTime < bgMusicStart - 0.5) {
+          try {
+            bgAudio.currentTime = bgMusicStart;
+          } catch {
+            // ignore
+          }
         }
       };
       if (bgAudio.readyState >= 1) {
-        onMetadata();
+        snapToStart();
       } else {
-        bgAudio.addEventListener("loadedmetadata", onMetadata, { once: true });
+        bgAudio.addEventListener("loadedmetadata", snapToStart, { once: true });
       }
-      bgAudio.addEventListener(
-        "seeked",
-        () => {
-          bgAudio.muted = false;
-        },
-        { once: true }
-      );
-    } else {
-      bgAudio.muted = false;
     }
+    bgAudio.muted = false;
     bgAudio.play().catch(() => {});
   }
 

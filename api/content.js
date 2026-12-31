@@ -1,4 +1,40 @@
+import { put } from "@vercel/blob";
 import { ensureTables, getSql, isAuthorizedAdminOrMcp } from "./_db.js";
+
+async function migrateDbAudioToBlob(sql, content, req) {
+  const hasToken = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+  const hasOidc = Boolean(process.env.BLOB_STORE_ID);
+  if ((!hasToken && !hasOidc) || !content?.bgMusicUrl) return content;
+  if (!String(content.bgMusicUrl).startsWith("/api/media?id=bg_music")) return content;
+
+  try {
+    const mediaRows = await sql`
+      SELECT mime_type, file_name, data_base64 FROM media_assets WHERE id = 'bg_music' LIMIT 1
+    `;
+    const media = mediaRows[0];
+    if (!media || !media.data_base64) return content;
+
+    const buf = Buffer.from(media.data_base64, "base64");
+    const safeName = (media.file_name || "bg-music.mp3").replace(/[^a-zA-Z0-9._-]/g, "_");
+    const oidcToken = req.headers["x-vercel-oidc-token"] || process.env.VERCEL_OIDC_TOKEN;
+    const blob = await put(`music/${safeName}`, buf, {
+      access: "public",
+      contentType: media.mime_type || "audio/mpeg",
+      addRandomSuffix: true,
+      ...(hasToken ? {} : { oidcToken, storeId: process.env.BLOB_STORE_ID }),
+    });
+
+    const updated = { ...content, bgMusicUrl: blob.url };
+    await sql`
+      UPDATE invitation_content
+      SET data = ${JSON.stringify(updated)}::jsonb, updated_at = NOW()
+      WHERE id = 'main'
+    `;
+    return updated;
+  } catch {
+    return content;
+  }
+}
 
 export default async function handler(req, res) {
   const sql = getSql();
@@ -10,8 +46,12 @@ export default async function handler(req, res) {
     try {
       await ensureTables(sql);
       const rows = await sql`SELECT data, updated_at FROM invitation_content WHERE id = 'main' LIMIT 1`;
+      let content = rows[0]?.data || null;
+      if (content) {
+        content = await migrateDbAudioToBlob(sql, content, req);
+      }
       return res.status(200).json({
-        content: rows[0]?.data || null,
+        content,
         updatedAt: rows[0]?.updated_at || null,
         dbConnected: true,
       });
